@@ -9,8 +9,9 @@ const config: NextConfig = {
   outputFileTracingRoot: import.meta.dirname,
   turbopack: { root: import.meta.dirname },
   poweredByHeader: false,
-  // pictures are made small when they are uploaded: the resizer would only be one more thing open to strangers
-  images: { unoptimized: true },
+  // pictures are made small when they are uploaded: the resizer would only be one more thing open to strangers.
+  // Without the 0 Next still tries to make its cache folder on every such request and fails in the log
+  images: { unoptimized: true, maximumDiskCacheSize: 0 },
   reactStrictMode: true,
   // the page's own headers (CSP and the rest) are set in proxy.ts: they depend on the settings
   headers: async () => [
