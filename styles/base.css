@@ -20,7 +20,8 @@
     --veil: rgba(5, 6, 8, 0.7); --float: 0 18px 44px rgba(0, 0, 0, 0.5);
   }
 }
-:root[data-theme="dark"] {
+/* .dark: a part that is dark in both themes, like the room of a call */
+:root[data-theme="dark"], .dark {
   color-scheme: dark;
   --bg: #131419; --card: #1a1b21; --fill: #23252d; --fill-2: #2d3039; --tile: #0d0e12;
   --text: #e4e6eb; --muted: #a4a8b3; --faint: #8f93a0;
@@ -29,6 +30,7 @@
   --green: #4cc27f; --green-bg: rgba(76, 194, 127, 0.14); --amber: #e8b860; --amber-bg: rgba(232, 184, 96, 0.14); --red: #ef7b75; --red-bg: rgba(239, 123, 117, 0.13); --red-solid: #c9443e;
   --veil: rgba(5, 6, 8, 0.7); --float: 0 18px 44px rgba(0, 0, 0, 0.5);
 }
+.dark { color: var(--text); }
 :root { --r: 24px; --r-in: 16px; --r-field: 14px; --font: "Manrope Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 
 *, *::before, *::after { box-sizing: border-box; }

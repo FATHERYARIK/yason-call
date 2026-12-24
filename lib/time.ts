@@ -111,3 +111,9 @@ export function lengthWords(min: number, lang: Lang) {
   const a = min % 10, b = min % 100
   return `${min} ${a === 1 && b !== 11 ? 'минута' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'минуты' : 'минут'}`
 }
+
+/** "через 12 минут", "in 3 hours", "через 2 дня" */
+export function inWords(ms: number, lang: Lang) {
+  const min = Math.max(1, Math.ceil(ms / 6e4)), f = new Intl.RelativeTimeFormat(loc(lang))
+  return min < 60 ? f.format(min, 'minute') : min < 48 * 60 ? f.format(Math.round(min / 60), 'hour') : f.format(Math.round(min / 1440), 'day')
+}

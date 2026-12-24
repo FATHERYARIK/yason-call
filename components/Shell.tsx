@@ -12,10 +12,10 @@ export function Logo({ brand, href }: { brand: BrandView; href?: string }) {
 }
 
 /** A guest's page: the logo, the language and theme switches, the plate, a quiet footer. */
-export function Shell({ brand, lang, theme, children }: { brand: BrandView; lang: Lang; theme: ThemeChoice; children: React.ReactNode }) {
+export function Shell({ brand, lang, theme, mid, wide, children }: { brand: BrandView; lang: Lang; theme: ThemeChoice; mid?: boolean; wide?: boolean; children: React.ReactNode }) {
   const t = publicDict[lang]
   return (
-    <div className="page">
+    <div className={`page${mid ? ' page--mid' : ''}${wide ? ' page--wide' : ''}`}>
       <header className="top">
         <Logo brand={brand} href={brand.site || '/'} />
         <div className="top-side"><LangSwitch langs={brand.langs} /><ThemeSwitch theme={theme} /></div>

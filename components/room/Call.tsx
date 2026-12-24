@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Shell } from '@/components/Shell'
 import { Icon, post, useLang, useT } from '@/components/ui'
 import type { BrandView } from '@/lib/page'
+import { lengthWords } from '@/lib/time'
 import type { ErrorCode, ThemeChoice } from '@/lib/types'
 import { Prejoin } from './Prejoin'
 import type { RoomView } from './RoomApp'
@@ -17,6 +18,8 @@ function deviceId() {
   try { const had = sessionStorage.getItem('call-device'); if (had) return had; const id = make(); sessionStorage.setItem('call-device', id); return id } catch { return make() }
 }
 export type Media = { video: LocalVideoTrack | null; audio: LocalAudioTrack | null }
+/** a message used as a heading: without the full stop */
+const bare = (s: string) => s.replace(/\.$/, '')
 type Over = 'left' | 'ended' | 'removed' | 'elsewhere' | 'lost'
 
 export default function Call({ view, brand, theme }: { view: RoomView; brand: BrandView; theme: ThemeChoice }) {
@@ -28,12 +31,13 @@ export default function Call({ view, brand, theme }: { view: RoomView; brand: Br
     publishDefaults: { simulcast: true, screenShareEncoding: ScreenSharePresets.h1080fps15.encoding },
   }))
   const [step, setStep] = useState<'pre' | 'in' | 'over'>('pre'), [over, setOver] = useState<Over>('left'), [problem, setProblem] = useState(''), [busy, setBusy] = useState(false)
-  const inside = useRef(false), device = useRef('')
+  const [minutes, setMinutes] = useState(0), inside = useRef(false), since = useRef(0), device = useRef('')
 
   useEffect(() => {
     const gone = (why?: DisconnectReason) => {
       if (!inside.current) return
       inside.current = false
+      setMinutes(Math.round((Date.now() - since.current) / 6e4))
       setOver(why === DisconnectReason.CLIENT_INITIATED ? 'left' : why === DisconnectReason.ROOM_DELETED || why === DisconnectReason.ROOM_CLOSED ? 'ended' : why === DisconnectReason.PARTICIPANT_REMOVED ? 'removed' : why === DisconnectReason.DUPLICATE_IDENTITY ? 'elsewhere' : 'lost')
       setStep('over')
     }
@@ -48,7 +52,7 @@ export default function Call({ view, brand, theme }: { view: RoomView; brand: Br
     if (!r.ok) { setBusy(false); setProblem(d.errors[r.error as ErrorCode]); return }
     try {
       await room.connect(r.data.url, r.data.token, { peerConnectionTimeout: 15_000, websocketTimeout: 12_000 })
-      inside.current = true
+      inside.current = true; since.current = Date.now()
       setStep('in')
       for (const track of [media.audio, media.video]) if (track) await room.localParticipant.publishTrack(track).catch((e) => console.warn(e))
     } catch (e) {
@@ -60,21 +64,22 @@ export default function Call({ view, brand, theme }: { view: RoomView; brand: Br
   }
 
   if (step === 'in') return <RoomContext.Provider value={room}><Stage view={view} room={room} /></RoomContext.Provider>
-  if (!isBrowserSupported()) return <Shell brand={brand} lang={lang} theme={theme}><div className="card my"><h1>{t.failed}</h1><p>{t.unsupported}</p></div></Shell>
+  if (!isBrowserSupported()) return <Shell brand={brand} lang={lang} theme={theme} mid><div className="card my my--one"><span className="my-mark"><Icon name="warn" /></span><h1>{t.failed}</h1><p>{t.unsupported}</p></div></Shell>
   if (step === 'over') {
-    const [title, text] = { left: [t.left, ''], ended: [t.ended, t.endedText], removed: [d.errors.removed, t.endedText], elsewhere: [t.you2, ''], lost: [t.lost, t.failedText] }[over]
+    const [title, text] = { left: [t.left, t.leftText], ended: [t.ended, t.endedText], removed: [bare(d.errors.removed), t.endedText], elsewhere: [t.you2, ''], lost: [t.lost, t.failedText] }[over]
     return (
-      <Shell brand={brand} lang={lang} theme={theme}>
-        <div className="card my">
-          <span className="my-mark"><Icon name={over === 'lost' ? 'warn' : 'phone'} /></span>
+      <Shell brand={brand} lang={lang} theme={theme} mid>
+        <div className="card my my--one">
+          <span className={`my-mark${over === 'lost' ? ' my-mark--amber' : over === 'left' || over === 'ended' ? ' my-mark--end' : ''}`}><Icon name={over === 'left' || over === 'ended' ? 'phone' : 'warn'} fill={over === 'left' || over === 'ended'} /></span>
           <h1>{title}</h1>{text && <p>{text}</p>}
-          <div className="acts">
-            {(over === 'left' || over === 'lost' || over === 'elsewhere') && <button type="button" className="btn btn--main" onClick={() => setStep('pre')}>{t.rejoin}</button>}
-            {view.card && <a className="btn" href={view.card}>{t.toCard}</a>}
+          {minutes > 0 && <p className="muted">{t.lasted}: {lengthWords(minutes, lang)}</p>}
+          <div className="stack">
+            {(over === 'left' || over === 'lost' || over === 'elsewhere') && <button type="button" className="btn btn--main btn--big" onClick={() => setStep('pre')}>{t.rejoin}</button>}
+            {view.card ? <a className="btn btn--big" href={view.card}>{t.toCard}</a> : over === 'ended' && <a className="btn btn--big" href="/">{d.my.again}</a>}
           </div>
         </div>
       </Shell>
     )
   }
-  return <Shell brand={brand} lang={lang} theme={theme}><Prejoin view={view} room={room} busy={busy} problem={problem} onJoin={join} /></Shell>
+  return <Shell brand={brand} lang={lang} theme={theme} mid wide><Prejoin view={view} room={room} busy={busy} problem={problem} onJoin={join} /></Shell>
 }
