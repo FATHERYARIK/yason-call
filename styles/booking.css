@@ -1,8 +1,8 @@
 /* ── The guests' pages: a header, one plate, a quiet footer ── */
 .page { display: flex; flex-direction: column; min-height: 100dvh; max-width: 768px; margin: 0 auto; padding: 24px; }
-.page--wide { max-width: 1168px; }
 /* one thing on the page: it stands in the middle of the window */
 .page--mid main { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr); align-content: center; padding-block: 12px; }
+.page--mid :is(.top, .bottom) { justify-content: center; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
 .brand { display: inline-flex; align-items: center; min-width: 0; min-height: 40px; color: var(--text); font-weight: 700; font-size: 16px; text-decoration: none; }
 .brand img { display: block; height: 36px; width: auto; min-width: 0; max-width: min(200px, 100%); object-fit: contain; object-position: left; }

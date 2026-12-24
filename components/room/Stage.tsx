@@ -4,6 +4,7 @@ import { isTrackReference, RoomAudioRenderer, useChat, useConnectionQualityIndic
 import { ConnectionQuality, ConnectionState, facingModeFromLocalTrack, RoomEvent, Track, type LocalVideoTrack, type Participant, type Room } from 'livekit-client'
 import { useEffect, useRef, useState } from 'react'
 import { CopyButton, Dialog, Icon, post, toast, useNow, useT, type IconName } from '@/components/ui'
+import type { MicState } from './Call'
 import { chime, Ctl, Face, keyWords, useAwake, useKeys, useMedia } from './bits'
 import { Chat, Devices, isHost, Panel, People } from './Panel'
 import type { RoomView } from './RoomApp'
@@ -13,7 +14,7 @@ import { Floating, Grid, Screen, Tile } from './Tile'
  * The call. Always dark, whatever the theme of the site: the light belongs to the faces.
  * On a wide window the buttons have a row of their own; on a phone the video takes everything and the buttons lie over it.
  */
-export function Stage({ view, room }: { view: RoomView; room: Room }) {
+export function Stage({ view, room, mic, onMic }: { view: RoomView; room: Room; mic: MicState; onMic: () => void }) {
   const d = useT(), t = d.room, self = room.localParticipant
   const state = useConnectionState(room), others = useRemoteParticipants(), me = useLocalParticipant(), sound = useStartAudio({ room, props: {} }), speaking = useIsSpeaking(self)
   const cams = useTracks([{ source: Track.Source.Camera, withPlaceholder: true }], { onlySubscribed: false }), screens = useTracks([Track.Source.ScreenShare])
@@ -38,6 +39,7 @@ export function Stage({ view, room }: { view: RoomView; room: Room }) {
   }, [room, t])
 
   const media = async (kind: 'mic' | 'cam') => {
+    if (kind === 'mic') { if (mic === 'asking') return; onMic() } // the browser is already asking
     try {
       if (kind === 'mic') await self.setMicrophoneEnabled(!self.isMicrophoneEnabled); else await self.setCameraEnabled(!self.isCameraEnabled)
     } catch (e) { toast((e as Error).name === 'NotAllowedError' ? t.denied : (e as Error).name === 'NotReadableError' ? t.busy : kind === 'mic' ? t.noMic : t.noCam, true) }
@@ -98,6 +100,7 @@ export function Stage({ view, room }: { view: RoomView; room: Room }) {
         )}
         <div className="rm-news">
           {(state === ConnectionState.Reconnecting || state === ConnectionState.SignalReconnecting) && <p className="rm-note" role="status"><span className="spin" />{t.reconnecting}</p>}
+          {mic && !me.isMicrophoneEnabled && <div className="rm-note" role="status"><Icon name="micOff" /><span>{mic === 'asking' ? t.askMic : t.unheard}</span>{mic === 'none' && <button type="button" className="btn btn--main btn--small" onClick={() => media('mic')}>{t.micOff}</button>}</div>}
           {me.isScreenShareEnabled && <div className="rm-note"><Icon name="screen" /><span>{t.youShare}</span><button type="button" className="btn btn--red-solid btn--small" onClick={share}>{t.shareStop}</button></div>}
           {!sound.canPlayAudio && <button type="button" className="btn btn--main btn--big" onClick={sound.mergedProps.onClick}><Icon name="sound" />{t.tapSound}</button>}
         </div>
@@ -113,7 +116,7 @@ export function Stage({ view, room }: { view: RoomView; room: Room }) {
       <footer className="rm-bar" inert={inert}>
         {!small && info}
         <div className="dock">
-          <Ctl icon={me.isMicrophoneEnabled ? 'mic' : 'micOff'} off={!me.isMicrophoneEnabled} live={speaking && me.isMicrophoneEnabled} pressed={me.isMicrophoneEnabled} label={t.mic} title={`${me.isMicrophoneEnabled ? t.micOn : t.micOff} (${keyWords('D')})`} onClick={() => media('mic')} />
+          <Ctl icon={me.isMicrophoneEnabled ? 'mic' : 'micOff'} off={!me.isMicrophoneEnabled} live={speaking && me.isMicrophoneEnabled} pressed={me.isMicrophoneEnabled} disabled={mic === 'asking' && !me.isMicrophoneEnabled} label={t.mic} title={`${me.isMicrophoneEnabled ? t.micOn : t.micOff} (${keyWords('D')})`} onClick={() => media('mic')} />
           <Ctl icon={me.isCameraEnabled ? 'video' : 'videoOff'} off={!me.isCameraEnabled} pressed={me.isCameraEnabled} label={t.camera} title={`${me.isCameraEnabled ? t.camOn : t.camOffBtn} (${keyWords('E')})`} onClick={() => media('cam')} />
           {!small && canShare && <Ctl icon="screen" on={me.isScreenShareEnabled} pressed={me.isScreenShareEnabled} label={t.screenBtn} title={me.isScreenShareEnabled ? t.shareStop : t.share} onClick={share} />}
           {small && chat}

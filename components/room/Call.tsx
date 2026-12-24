@@ -17,7 +17,9 @@ function deviceId() {
   const make = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
   try { const had = sessionStorage.getItem('call-device'); if (had) return had; const id = make(); sessionStorage.setItem('call-device', id); return id } catch { return make() }
 }
-export type Media = { video: LocalVideoTrack | null; audio: LocalAudioTrack | null }
+/** the microphone may still be waiting for the browser's permission: nobody is kept at the door because of it */
+export type Media = { video: LocalVideoTrack | null; audio: Promise<LocalAudioTrack | null> | null }
+export type MicState = '' | 'asking' | 'none'
 /** a message used as a heading: without the full stop */
 const bare = (s: string) => s.replace(/\.$/, '')
 type Over = 'left' | 'ended' | 'removed' | 'elsewhere' | 'lost'
@@ -31,7 +33,7 @@ export default function Call({ view, brand, theme }: { view: RoomView; brand: Br
     publishDefaults: { simulcast: true, screenShareEncoding: ScreenSharePresets.h1080fps15.encoding },
   }))
   const [step, setStep] = useState<'pre' | 'in' | 'over'>('pre'), [over, setOver] = useState<Over>('left'), [problem, setProblem] = useState(''), [busy, setBusy] = useState(false)
-  const [minutes, setMinutes] = useState(0), inside = useRef(false), since = useRef(0), device = useRef('')
+  const [minutes, setMinutes] = useState(0), [mic, setMic] = useState<MicState>(''), inside = useRef(false), since = useRef(0), device = useRef(''), visit = useRef(0)
 
   useEffect(() => {
     const gone = (why?: DisconnectReason) => {
@@ -53,8 +55,10 @@ export default function Call({ view, brand, theme }: { view: RoomView; brand: Br
     try {
       await room.connect(r.data.url, r.data.token, { peerConnectionTimeout: 15_000, websocketTimeout: 12_000 })
       inside.current = true; since.current = Date.now()
-      setStep('in')
-      for (const track of [media.audio, media.video]) if (track) await room.localParticipant.publishTrack(track).catch((e) => console.warn(e))
+      const now = ++visit.current, put = async (track: LocalVideoTrack | LocalAudioTrack) => { if (inside.current && visit.current === now) await room.localParticipant.publishTrack(track).catch((e) => console.warn(e)); else track.stop() }
+      setMic(media.audio ? 'asking' : ''); setStep('in')
+      if (media.video) void put(media.video)
+      void media.audio?.then(async (track) => { if (track) await put(track); if (visit.current === now) setMic(track ? '' : 'none') })
     } catch (e) {
       console.warn(e)
       void room.disconnect()
@@ -63,7 +67,7 @@ export default function Call({ view, brand, theme }: { view: RoomView; brand: Br
     setBusy(false)
   }
 
-  if (step === 'in') return <RoomContext.Provider value={room}><Stage view={view} room={room} /></RoomContext.Provider>
+  if (step === 'in') return <RoomContext.Provider value={room}><Stage view={view} room={room} mic={mic} onMic={() => setMic('')} /></RoomContext.Provider>
   if (!isBrowserSupported()) return <Shell brand={brand} lang={lang} theme={theme} mid><div className="card my my--one"><span className="my-mark"><Icon name="warn" /></span><h1>{t.failed}</h1><p>{t.unsupported}</p></div></Shell>
   if (step === 'over') {
     const [title, text] = { left: [t.left, t.leftText], ended: [t.ended, t.endedText], removed: [bare(d.errors.removed), t.endedText], elsewhere: [t.you2, ''], lost: [t.lost, t.failedText] }[over]
@@ -81,5 +85,5 @@ export default function Call({ view, brand, theme }: { view: RoomView; brand: Br
       </Shell>
     )
   }
-  return <Shell brand={brand} lang={lang} theme={theme} mid wide><Prejoin view={view} room={room} busy={busy} problem={problem} onJoin={join} /></Shell>
+  return <Shell brand={brand} lang={lang} theme={theme} mid><Prejoin view={view} room={room} busy={busy} problem={problem} onJoin={join} /></Shell>
 }

@@ -10,10 +10,10 @@ import { inWords, shortWords, timeIn } from '@/lib/time'
 import type { ErrorCode, ThemeChoice } from '@/lib/types'
 import { Face } from './bits'
 
-export type RoomView = { code: string; kind: 'booking' | 'instant'; title: string; host: string; isHost: boolean; door: 'open' | ErrorCode; startsAt: number; endsAt: number; opensAt: number; locked: boolean; link: string; card: string; photo: string; inside: { host: boolean; guests: number } }
+export type RoomView = { code: string; kind: 'booking' | 'instant'; title: string; host: string; isHost: boolean; door: 'open' | ErrorCode; startsAt: number; endsAt: number; opensAt: number; locked: boolean; link: string; card: string; photo: string }
 // the video library is big and only needed by those who are let in
 const Call = dynamic(() => import('./Call'), { ssr: false, loading: () => <Waiting /> })
-function Waiting() { const t = useT(); return <div className="page"><div className="pre-off" style={{ margin: 'auto' }} role="status"><span className="spin" /><p>{t.loading}</p></div></div> }
+function Waiting() { const t = useT(); return <div className="page"><div className="wait" role="status"><span className="spin" /><span className="sr">{t.loading}</span></div></div> }
 
 export function RoomApp({ view, brand, theme }: { view: RoomView; brand: BrandView; theme: ThemeChoice }) {
   const d = useT(), t = d.room, lang = useLang(), router = useRouter(), now = useNow(5)

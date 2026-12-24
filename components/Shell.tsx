@@ -11,14 +11,14 @@ export function Logo({ brand, href }: { brand: BrandView; href?: string }) {
   return href ? <a className="brand" href={href}>{inner}</a> : <span className="brand">{inner}</span>
 }
 
-/** A guest's page: the logo, the language and theme switches, the plate, a quiet footer. */
-export function Shell({ brand, lang, theme, mid, wide, children }: { brand: BrandView; lang: Lang; theme: ThemeChoice; mid?: boolean; wide?: boolean; children: React.ReactNode }) {
+/** A guest's page: the logo, the language and theme switches, the plate, a quiet footer. `mid`: one plate in the middle of the window and nothing to switch. */
+export function Shell({ brand, lang, theme, mid, children }: { brand: BrandView; lang: Lang; theme: ThemeChoice; mid?: boolean; children: React.ReactNode }) {
   const t = publicDict[lang]
   return (
-    <div className={`page${mid ? ' page--mid' : ''}${wide ? ' page--wide' : ''}`}>
+    <div className={`page${mid ? ' page--mid' : ''}`}>
       <header className="top">
         <Logo brand={brand} href={brand.site || '/'} />
-        <div className="top-side"><LangSwitch langs={brand.langs} /><ThemeSwitch theme={theme} /></div>
+        {!mid && <div className="top-side"><LangSwitch langs={brand.langs} /><ThemeSwitch theme={theme} /></div>}
       </header>
       <main>{children}</main>
       <footer className="bottom"><a href={brand.privacy}>{t.privacy.title}</a></footer>
