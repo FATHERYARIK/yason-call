@@ -9,7 +9,7 @@ const calls = await import('../lib/calls')
 const { putSection, putDay, getSettings } = await import('../lib/settings')
 const { manageKey, readManageKey, newCode, guestIdentity, seal, unseal } = await import('../lib/keys')
 const { plan, finish } = await import('../lib/worker')
-const { onEvent, doorState } = await import('../lib/visits')
+const { onEvent, doorState, kick, endForAll } = await import('../lib/visits')
 const { ics } = await import('../lib/ics')
 import type { BookingInput, CallRow, ErrorCode } from '../lib/types'
 
@@ -58,7 +58,7 @@ test('a repeated submit returns the same booking', () => {
 
 test('what is not accepted', () => {
   const bad: [Partial<BookingInput>, ErrorCode][] = [
-    [{ name: '' }, 'name'], [{ name: 'Win at http://spam.ru' }, 'name'], [{ name: 'casino.com' }, 'name'], [{ name: '12345' }, 'name'], [{ name: 'я'.repeat(81) }, 'name'],
+    [{ name: '' }, 'name'], [{ name: 'Win at http://spam.ru' }, 'name'], [{ name: 'Бонус 5000 на казино.рф' }, 'name'], [{ name: 'www.casino' }, 'name'], [{ name: '12345' }, 'name'], [{ name: 'я'.repeat(81) }, 'name'],
     [{ email: 'no' }, 'email'], [{ email: 'a@b.ru\nBcc: x@y.ru' }, 'email'], [{ email: 'a b@c.ru' }, 'email'], [{ phone: '' }, 'phone'], [{ phone: '123' }, 'phone'], [{ phone: '+7 900 abc' }, 'phone'],
     [{ channel: '' }, 'channel'], [{ channel: 'max' }, 'channel'], [{ comment: ' ' }, 'comment'], [{ consent: false }, 'consent'], [{ duration: 45 }, 'time'], [{ start: 1.5 }, 'time'], [{ start: Date.now() - DAY }, 'taken'], [{ reqId: 'short' }, 'invalid'],
   ]
@@ -80,9 +80,44 @@ test('optional and hidden fields', () => {
   assert.deepEqual([c.phone, c.channel, c.comment, c.consentAt], ['', '', '', null])
 })
 
+test('a name never becomes a link in a letter', () => {
+  const names = [['casino.com', 'casino. com'], ['на казино.рф', 'на казино. рф'], ['А.С.Пушкин', 'А. С. Пушкин'], ['J. Smith', 'J. Smith']]
+  for (const [i, [typed, kept]] of names.entries()) {
+    const c = calls.book(form({ name: typed, email: `n${i}@example.com` }))
+    assert.equal(c.name, kept); assert.ok(!/[\p{L}\d]\.(?:com|рф)/u.test(mails(c.id)[0].body.replace(/https?:\S+/g, '')))
+  }
+})
+
+test('the form cannot fill a stranger\'s mailbox', () => {
+  const letters = () => one<{ n: number }>(`SELECT count(*) n FROM mails WHERE recipient LIKE 'victim%'`)!.n
+  let stopped = 0
+  for (let i = 0; i < 40; i++) try {
+    const c = calls.book(form({ email: `victim+${i}@example.com` }))
+    for (let k = 0; k < 9; k++) calls.guestMove(c.id, calls.free(getSettings(), 30, { except: c.id })[k + 3])
+  } catch (e) { if ((e as { code?: string }).code !== 'many') throw e; stopped++; for (const c of all<CallRow>(`SELECT * FROM calls WHERE status = 'confirmed'`)) calls.cancel(c.id, 'guest', '') }
+  assert.ok(stopped > 30 && letters() <= 15, `${letters()} letters`)
+  calls.book(form({ email: 'other@example.com' }))
+})
+
+test('a ceiling for the whole service', () => {
+  let n = 0
+  putSection('schedule', { horizon: 60 })
+  code('many', () => { for (; n < 150; n++) calls.book(form({ email: `p${n}@example.com` })) })
+  assert.equal(n, 100)
+})
+
+test('free times are counted once and never shown stale', () => {
+  const s = getSettings(), a = calls.openTimes(s, 30)
+  assert.equal(calls.openTimes(s, 30), a); assert.deepEqual(a, calls.free(s, 30))
+  const c = calls.book(form({ start: a[2] }))
+  assert.ok(!calls.openTimes(getSettings(), 30).includes(a[2]))
+  calls.cancel(c.id, 'host', ''); assert.ok(calls.openTimes(getSettings(), 30).includes(a[2]))
+  putSection('schedule', { open: true, notice: 48 }); assert.ok(calls.openTimes(getSettings(), 30)[0] > Date.now() + 47 * H)
+})
+
 test('one address cannot flood the calendar', () => {
   for (let i = 0; i < 3; i++) calls.book(form())
-  code('many', () => calls.book(form()))
+  code('many', () => calls.book(form())); code('many', () => calls.book(form({ email: 'anna+new@example.com' })))
   calls.book(form({ email: 'other@example.com' }))
 })
 
@@ -165,6 +200,28 @@ test('visits: who came, and what became of the call', () => {
   finish(Math.max(c.endsAt, none.endsAt) + H)
   assert.deepEqual([get(c.id).status, get(none.id).status], ['done', 'noshow'])
   onEvent({ event: 'room_started', room: { sid: 'RMx', name: 'unknown' } } as never)
+})
+
+test('removed stays removed, ended stays ended', async () => {
+  const ev = (c: CallRow, identity: string, person: string, sid = 'RM1') => onEvent({ event: 'participant_joined', createdAt: BigInt(Math.floor(Date.now() / 1000)), room: { sid, name: c.code }, participant: { sid: person, identity, name: identity } } as never)
+  const inside = (id: number) => all<{ sid: string }>('SELECT p.sid FROM people p JOIN visits v ON v.id = p.visitId WHERE v.callId = ? ORDER BY p.id', [id]).map((p) => p.sid)
+  const c = calls.book(form())
+  ev(c, 'host', 'P0'); ev(c, 'g-bad', 'P1'); ev(c, 'g-good', 'P2')
+  await kick(get(c.id), 'g-bad')
+  assert.equal(get(c.id).locked, 1)
+  ev(c, 'g-bad', 'P3'); ev(c, 'g-other-tab', 'P4'); ev(c, 'g-good', 'P5')
+  assert.deepEqual(inside(c.id), ['P0', 'P1', 'P2', 'P5'], 'a pass taken earlier does not help')
+  await endForAll(get(c.id))
+  assert.deepEqual([get(c.id).status, get(c.id).ended, doorState(get(c.id), c.startsAt)], ['done', 1, 'over'])
+  // the host only looked in before the guest came: the guest can still enter
+  const d = calls.book(form({ email: 'd@example.com' })); ev(d, 'host', 'Q1', 'RM2'); await endForAll(get(d.id))
+  assert.equal(doorState(get(d.id), d.startsAt), 'open')
+})
+
+test('one letter an hour that a guest is waiting', () => {
+  const c = calls.book(form())
+  for (let i = 0; i < 5; i++) onEvent({ event: 'participant_joined', room: { sid: `RM${i}`, name: c.code }, participant: { sid: `P${i}`, identity: 'g-1', name: 'x' } } as never)
+  assert.ok(kinds(c.id).filter((k) => k === 'hWaiting').length <= 2)
 })
 
 test('the door', () => {

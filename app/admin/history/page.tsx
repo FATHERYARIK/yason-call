@@ -21,7 +21,7 @@ export default async function Page({ searchParams }: PageProps<'/admin/history'>
       <header className="adm-head"><div><h1>{a.nav.history}</h1><p className="muted">{t.total(h.total)}</p></div></header>
       <div className="filters">
         <Form action="/admin/history" className="find"><input className="input" type="search" name="q" key={q} defaultValue={q} placeholder={t.search} aria-label={a.search} autoComplete="off" />{status && <input type="hidden" name="status" value={status} />}<button className="btn">{a.search}</button></Form>
-        <nav className="seg">{(['', 'done', 'noshow', 'cancelled'] as const).map((s) => <Link key={s} href={to({ status: s })} aria-current={status === s ? 'true' : undefined}>{s ? a.status[s] : t.all}</Link>)}</nav>
+        <nav className="seg" aria-label={a.nav.filter}>{(['', 'done', 'noshow', 'cancelled'] as const).map((s) => <Link key={s} href={to({ status: s })} aria-current={status === s ? 'true' : undefined}>{s ? a.status[s] : t.all}</Link>)}</nav>
       </div>
       {h.items.length ? (
         <ul className="card lines">{h.items.map((c) => (
@@ -32,7 +32,7 @@ export default async function Page({ searchParams }: PageProps<'/admin/history'>
           </Link></li>
         ))}</ul>
       ) : <div className="card empty"><Icon name="history" /><h2>{q || status ? t.noneFound : t.none}</h2>{!q && !status && <p>{t.noneText}</p>}</div>}
-      {h.pages > 1 && <nav className="acts" style={{ justifyContent: 'center' }}>{page > 1 && <Link className="btn" href={to({ page: page - 1 })}><Icon name="left" />{t.newer}</Link>}{page < h.pages && <Link className="btn" href={to({ page: page + 1 })}>{t.more}<Icon name="right" /></Link>}</nav>}
+      {h.pages > 1 && <nav className="acts" aria-label={a.nav.pages} style={{ justifyContent: 'center' }}>{page > 1 && <Link className="btn" href={to({ page: page - 1 })}><Icon name="left" />{t.newer}</Link>}{page < h.pages && <Link className="btn" href={to({ page: page + 1 })}>{t.more}<Icon name="right" /></Link>}</nav>}
     </>
   )
 }

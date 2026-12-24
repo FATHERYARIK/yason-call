@@ -16,7 +16,7 @@ export function Prejoin({ view, room, busy, problem, onJoin }: { view: RoomView;
   const d = useT(), t = d.room, lang = useLang(), now = useNow(60)
   const [name, setName] = useState(''), [nameErr, setNameErr] = useState(false)
   const [video, setVideo] = useState<LocalVideoTrack | null>(null), [audio, setAudio] = useState<LocalAudioTrack | null>(null)
-  const [asked, setAsked] = useState(false), [asking, setAsking] = useState(false), [bad, setBad] = useState<Trouble>(''), [list, setList] = useState<MediaDeviceInfo[]>([])
+  const [known, setKnown] = useState(false), [asked, setAsked] = useState(false), [asking, setAsking] = useState(false), [bad, setBad] = useState<Trouble>(''), [list, setList] = useState<MediaDeviceInfo[]>([])
   const el = useRef<HTMLVideoElement>(null), input = useRef<HTMLInputElement>(null), joined = useRef(false), media = useRef<Media>({ video: null, audio: null })
   media.current = { video, audio }
 
@@ -47,7 +47,7 @@ export function Prejoin({ view, room, busy, problem, onJoin }: { view: RoomView;
   // allowed before: no need for one more button
   useEffect(() => {
     let on = true
-    Promise.all((['camera', 'microphone'] as PermissionName[]).map((n) => navigator.permissions.query({ name: n }))).then((r) => { if (on && r.every((x) => x.state === 'granted')) void ask() }).catch(() => null)
+    Promise.all((['camera', 'microphone'] as PermissionName[]).map((n) => navigator.permissions.query({ name: n }))).then((r) => { if (on && r.every((x) => x.state === 'granted')) return ask() }).catch(() => null).finally(() => { if (on) setKnown(true) })
     return () => { on = false }
   }, [ask])
   useEffect(() => { navigator.mediaDevices?.addEventListener?.('devicechange', look); return () => navigator.mediaDevices?.removeEventListener?.('devicechange', look) }, [look])
@@ -67,8 +67,14 @@ export function Prejoin({ view, room, busy, problem, onJoin }: { view: RoomView;
     void look(); setTick((n) => n + 1)
   }
   const [, setTick] = useState(0)
+  // nobody gets in unseen and unheard by mistake: Enter first asks for the camera, going in without it is a button of its own
+  const without = known && !asked && !asking
   function submit(e: React.FormEvent) {
     e.preventDefault()
+    if (!asked) { if (!asking) void ask(); return }
+    enter()
+  }
+  function enter() {
     const n = name.trim()
     if (!n) { setNameErr(true); input.current?.focus(); return }
     if (!view.isHost) try { localStorage.setItem('call-name', n) } catch { /* blocked storage */ }
@@ -91,10 +97,10 @@ export function Prejoin({ view, room, busy, problem, onJoin }: { view: RoomView;
               {!asked && !asking ? <><button type="button" className="btn btn--main" onClick={ask}><Icon name="video" />{t.enable}</button><p>{t.enableText}</p></> : <><Icon name="videoOff" /><p>{asking ? d.loading : t.camOff}</p></>}
             </div>
           )}
-          <div className="pre-btns">
+          {(asked || asking) && <div className="pre-btns">
             <button type="button" className={`ctl${audio ? '' : ' is-off'}`} aria-pressed={!!audio} aria-label={audio ? t.micOn : t.micOff} title={audio ? t.micOn : t.micOff} disabled={asking} onClick={() => toggle('audio')}><Icon name={audio ? 'mic' : 'micOff'} /></button>
             <button type="button" className={`ctl${video ? '' : ' is-off'}`} aria-pressed={!!video} aria-label={video ? t.camOn : t.camOffBtn} title={video ? t.camOn : t.camOffBtn} disabled={asking} onClick={() => toggle('video')}><Icon name={video ? 'video' : 'videoOff'} /></button>
-          </div>
+          </div>}
         </div>
         {audio && <Level track={audio} hint={t.check} />}
       </div>
@@ -109,7 +115,9 @@ export function Prejoin({ view, room, busy, problem, onJoin }: { view: RoomView;
         {pick('videoinput', t.camera, video?.mediaStreamTrack.getSettings().deviceId)}
         {pick('audiooutput', t.speaker, room.getActiveDevice('audiooutput'))}
         {problem && <p className="note note--red" role="alert">{problem}</p>}
-        <button className="btn btn--main btn--big" disabled={busy || asking} data-busy={busy || undefined}>{busy ? t.joining : t.join}</button>
+        {without
+          ? <button type="button" className="btn btn--big" disabled={busy} data-busy={busy || undefined} onClick={enter}>{busy ? t.joining : t.joinWithout}</button>
+          : <button className="btn btn--main btn--big" disabled={busy || asking} data-busy={busy || undefined}>{busy ? t.joining : t.join}</button>}
       </form>
     </div>
   )

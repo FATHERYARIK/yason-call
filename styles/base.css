@@ -3,7 +3,7 @@
 :root, :root[data-theme="light"] {
   color-scheme: light;
   --bg: #f4f5f8; --card: #ffffff; --fill: #eef0f4; --fill-2: #e3e6ec; --tile: #dfe2e9;
-  --text: #1b1d24; --muted: #575c6a; --faint: #6d7281;
+  --text: #1b1d24; --muted: #575c6a; --faint: #646978;
   --line: rgba(19, 20, 25, 0.10); --line-2: rgba(19, 20, 25, 0.18); --line-3: rgba(19, 20, 25, 0.34);
   --accent-text: var(--accent-text-light); --accent-bg: color-mix(in srgb, var(--accent) 11%, transparent);
   --green: #1c7c47; --green-bg: rgba(28, 124, 71, 0.11); --amber: #8a5a00; --amber-bg: rgba(200, 134, 10, 0.14); --red: #b3322c; --red-bg: rgba(179, 50, 44, 0.09); --red-solid: #c9443e;
@@ -125,8 +125,10 @@ textarea.input { min-height: 112px; resize: vertical; }
 .seg { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); }
 .seg button, .seg a { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 36px; height: 34px; padding: 0 12px; border: 0; border-radius: 99px; background: transparent; color: var(--muted); font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; }
 .seg svg { width: 17px; height: 17px; }
-.seg [aria-checked="true"], .seg [aria-pressed="true"], .seg [aria-current] { background: var(--fill-2); color: var(--text); }
+.seg [aria-pressed="true"], .seg [aria-current] { background: var(--fill-2); color: var(--text); }
 @media (hover: hover) { .seg button:hover, .seg a:hover { color: var(--text); } }
+/* for a finger: 44px tall, the see-through border keeps the pill as slim as it was */
+@media (pointer: coarse) { .seg { padding: 0; gap: 0; } .seg button, .seg a { min-width: 44px; height: 44px; border: 4px solid transparent; background-clip: padding-box; } }
 
 .card { border: 1px solid var(--line); border-radius: var(--r); background: var(--card); }
 .pill { display: inline-flex; align-items: center; min-height: 26px; padding: 2px 11px; border-radius: 99px; background: var(--fill); color: var(--muted); font-size: 13px; font-weight: 600; white-space: nowrap; }

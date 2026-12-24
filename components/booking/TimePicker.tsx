@@ -70,7 +70,7 @@ export function TimePicker({ slots, tz, onTz, value, onPick }: { slots: number[]
           </table>
         </div>
         <div className="sp-times" ref={times}>
-          <h3>{cap(dateWords(day, lang))}</h3>
+          <h2 aria-live="polite">{cap(dateWords(day, lang))}</h2>
           <div className="sp-list" role="group" aria-label={t.timesFor}>
             {days.get(day)!.map((at) => <button key={at} type="button" className="sp-time" aria-pressed={at === value} onClick={() => onPick(at)}>{timeIn(new Date(at), tz)}</button>)}
           </div>

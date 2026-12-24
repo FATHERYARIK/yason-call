@@ -8,13 +8,14 @@ import { getSettings } from '@/lib/settings'
 export async function POST(req: Request) {
   const b = await body(req)
   if (!b) return fail('invalid')
-  if (!allow(`manage:${clientIp(req.headers)}`, 90, 10)) return fail('many')
+  const ip = clientIp(req.headers)
+  if (!allow(`manage:${ip}`, 90, 10)) return fail('many')
   const code = readManageKey(b.key), c = code ? callByCode(code) : undefined
   if (!c) return fail('notFound')
   try {
     if (b.action === 'slots') { const s = getSettings(); return done(s.schedule.open ? free(s, (c.endsAt - c.startsAt) / 6e4, { except: c.id }) : []) }
     if (b.action === 'accept') { if (Number(b.at) !== c.proposedAt) return fail('state'); accept(c.id) } // the host may have changed the offer meanwhile
-    else if (b.action === 'move') guestMove(c.id, Number(b.at))
+    else if (b.action === 'move') { if (!allow(`moved:${ip}`, 12, 1440, true)) return fail('many'); guestMove(c.id, Number(b.at)); allow(`moved:${ip}`, 12, 1440) }
     else if (b.action === 'cancel') cancel(c.id, 'guest', cleanReason(b.reason))
     else return fail('invalid')
     return done(null)

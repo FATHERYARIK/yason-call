@@ -1,5 +1,5 @@
 import 'server-only'
-import { all, insert, one, run, tx, update } from './db'
+import { all, insert, one, run, tx, update, writes } from './db'
 import { newCode } from './keys'
 import { toGuest, toHost } from './letters'
 import { EMAIL_RE, getDays, getSettings } from './settings'
@@ -32,6 +32,14 @@ export function free(s: Settings, duration: number, o: { from?: number; to?: num
   const now = o.now ?? Date.now()
   return freeSlots({ rules: s.schedule, days: getDays(addDays(dateIn(new Date(now), s.schedule.tz), -1)), busy: busy(now, o.except), duration, now, from: o.from, to: o.to })
 }
+/** The same for the public pages, counted once for everyone: with wide hours it is the heaviest thing a stranger can ask for. */
+let known = { key: '', by: new Map<number, number[]>() }
+export function openTimes(s: Settings, duration: number) {
+  const key = `${writes()}:${Math.floor(Date.now() / 15_000)}`
+  if (known.key !== key) known = { key, by: new Map() }
+  if (!known.by.has(duration)) known.by.set(duration, free(s, duration))
+  return known.by.get(duration)!
+}
 const isFree = (s: Settings, at: number, duration: number, except = 0) => free(s, duration, { from: at, to: at + 1, except }).includes(at)
 /** another call at this time: for the host, who may set any hour but should know */
 export const clash = (at: number, len: number, except = 0) => busy(Date.now(), except).some((b) => at < b.end && at + len > b.start)
@@ -39,8 +47,13 @@ export const clash = (at: number, len: number, except = 0) => busy(Date.now(), e
 // ── what guests type ──
 const line = (v: unknown, max: number) => (typeof v === 'string' ? v.normalize('NFC').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max + 1) : '')
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.normalize('NFC').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/\n{4,}/g, '\n\n\n').trim().slice(0, max) : '')
-/** a name goes into a letter to an address the visitor typed: with links in it the form would send spam for free */
-const nameOk = (s: string) => s.length >= 2 && s.length <= LIMITS.name && !/https?:|www\.|[<>/\\@]|\.[a-zа-я]{2,}\b/i.test(s) && /\p{L}/u.test(s)
+/**
+ * A name goes into a letter to an address the visitor typed: with links in it the form would send spam for free.
+ * "J.Smith" is a name and "casino.com" is not, so a dot gets its space instead: the first only gains from it, and no
+ * mail program makes a link of the second.
+ */
+const cleanName = (v: unknown) => line(v, LIMITS.name).replace(/\.(?=[\p{L}\d])/gu, '. ')
+const nameOk = (s: string) => s.length >= 2 && s.length <= LIMITS.name && !/:\/|www\.|[<>/\\@]|\d{3}/i.test(s) && /\p{L}/u.test(s)
 export function cleanPhone(v: unknown): string {
   const raw = line(v, LIMITS.phone)
   if (!/^\+?[\d\s().-]+$/.test(raw)) return ''
@@ -50,11 +63,13 @@ export function cleanPhone(v: unknown): string {
   return d.length >= 8 && d.length <= 15 && d[0] !== '0' ? `+${d}` : ''
 }
 export const cleanEmail = (v: unknown) => { const e = line(v, LIMITS.email).toLowerCase(); return e.length <= LIMITS.email && EMAIL_RE.test(e) ? e : '' }
+/** the mailbox letters really come to: anna+1@ and anna+2@ are one */
+export const mailbox = (email: string) => email.replace(/\+[^@]*(?=@)/, '')
 export const cleanReason = (v: unknown) => text(v, LIMITS.reason)
 
 function checkGuest(s: Settings, i: BookingInput) {
   const f = s.form
-  const name = line(i.name, LIMITS.name), email = cleanEmail(i.email), comment = text(i.comment, LIMITS.comment)
+  const name = cleanName(i.name), email = cleanEmail(i.email), comment = text(i.comment, LIMITS.comment)
   if (!nameOk(name)) no('name')
   if (!email) no('email')
   const phone = f.phone === 'off' || !line(i.phone, 40) ? '' : cleanPhone(i.phone) || no('phone')
@@ -69,6 +84,19 @@ function checkGuest(s: Settings, i: BookingInput) {
   return { name, email, phone, channel, handle, comment: f.comment === 'off' ? '' : comment }
 }
 
+/**
+ * The form writes to an address nobody has proved to be theirs, and every step a guest takes is one more letter. So
+ * the steps are counted: ten a day for one mailbox, and a ceiling for the whole service that keeps the mail server's
+ * good name even when many machines try at once.
+ */
+const PER_BOX = 10, ALL_STEPS = 300, ALL_BOOKINGS = 100
+function spare(box: string, now: number, type: 'booked' | 'moved') {
+  const day = now - 864e5, n = (sql: string, a: (string | number)[]) => one<{ n: number }>(sql, a)!.n
+  if (n(`SELECT count(*) n FROM log l JOIN calls c ON c.id = l.callId WHERE c.box = ? AND l.actor = 'guest' AND l.at > ?`, [box, day]) >= PER_BOX) no('many')
+  if (n(`SELECT count(*) n FROM log WHERE actor = 'guest' AND at > ?`, [day]) >= ALL_STEPS) no('many')
+  if (type === 'booked' && n(`SELECT count(*) n FROM log WHERE type = 'booked' AND at > ?`, [day]) >= ALL_BOOKINGS) no('many')
+}
+
 const uniqueCode = () => { for (;;) { const c = newCode(); if (!callByCode(c)) return c } }
 
 export function book(i: BookingInput): CallRow {
@@ -80,13 +108,15 @@ export function book(i: BookingInput): CallRow {
     const again = one<CallRow>('SELECT * FROM calls WHERE reqId = ?', [i.reqId])
     if (again) return again.email === g.email ? again : no('invalid')
     if (!s.schedule.durations.includes(i.duration) || !Number.isSafeInteger(i.start)) no('time')
-    // one address: three coming calls and five letters a day at most, whoever types it
-    if (one<{ n: number }>(`SELECT count(*) n FROM calls WHERE email = ? AND status IN ${ACTIVE} AND startsAt > ?`, [g.email, now])!.n >= 3) no('many')
-    if (one<{ n: number }>('SELECT count(*) n FROM calls WHERE email = ? AND createdAt > ?', [g.email, now - 864e5])!.n >= 5) no('many')
+    // one mailbox: three coming calls and five bookings a day at most, whoever types it
+    const box = mailbox(g.email)
+    if (one<{ n: number }>(`SELECT count(*) n FROM calls WHERE box = ? AND status IN ${ACTIVE} AND startsAt > ?`, [box, now])!.n >= 3) no('many')
+    if (one<{ n: number }>('SELECT count(*) n FROM calls WHERE box = ? AND createdAt > ?', [box, now - 864e5])!.n >= 5) no('many')
+    spare(box, now, 'booked')
     if (!isFree(s, i.start, i.duration)) no('taken')
     const manual = s.schedule.confirm === 'manual'
     const id = insert('calls', {
-      code: uniqueCode(), reqId: i.reqId, status: manual ? 'pending' : 'confirmed', startsAt: i.start, endsAt: i.start + i.duration * 6e4, ...g,
+      code: uniqueCode(), reqId: i.reqId, status: manual ? 'pending' : 'confirmed', startsAt: i.start, endsAt: i.start + i.duration * 6e4, ...g, box,
       lang: LANGS.includes(i.lang) ? i.lang : s.brand.langs[0], tz: validTz(i.tz) ? i.tz : s.schedule.tz, seq: manual ? 0 : 1,
       agreedAt: now, seen: 0, consentAt: s.form.consent ? now : null, createdAt: now,
     })
@@ -149,7 +179,8 @@ export const accept = (id: number) => change(id, (c, s, now) => {
 export const guestMove = (id: number, at: number) => change(id, (c, s, now) => {
   live(c, now)
   if (!s.schedule.open) no('closed')
-  if (one<{ n: number }>(`SELECT count(*) n FROM log WHERE callId = ? AND actor = 'guest' AND type = 'moved'`, [id])!.n >= 8) no('many')
+  if (one<{ n: number }>(`SELECT count(*) n FROM log WHERE callId = ? AND actor = 'guest' AND type = 'moved'`, [id])!.n >= 5) no('many')
+  spare(c.box, now, 'moved')
   const len = c.endsAt - c.startsAt
   if (at === c.startsAt && c.status !== 'proposed') no('time')
   if (!isFree(s, at, len / 6e4, id)) no('taken')
@@ -180,7 +211,7 @@ export function create(i: ManualInput): CallRow {
   if (!instant && !name && !title) no('name')
   const c = tx(() => {
     const id = insert('calls', {
-      code: uniqueCode(), kind: instant ? 'instant' : 'booking', status: 'confirmed', startsAt: start, endsAt: start + len * 6e4, title, name, email, phone, comment: text(i.comment, LIMITS.comment),
+      code: uniqueCode(), kind: instant ? 'instant' : 'booking', status: 'confirmed', startsAt: start, endsAt: start + len * 6e4, title, name, email, box: mailbox(email), phone, comment: text(i.comment, LIMITS.comment),
       lang: LANGS.includes(i.lang) ? i.lang : s.brand.langs[0], tz: validTz(i.tz) ? i.tz : s.schedule.tz, seq: 1, agreedAt: now, createdAt: now,
     })
     note(id, 'host', instant ? 'opened' : 'planned')

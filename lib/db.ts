@@ -61,9 +61,18 @@ CREATE TABLE mails (
 ) STRICT;
 CREATE INDEX mails_queue ON mails(nextAt) WHERE sentAt IS NULL AND failedAt IS NULL;
 CREATE INDEX mails_call ON mails(callId, createdAt);
+`, `
+-- the mailbox behind an address, without "+tag": limits are counted by it
+ALTER TABLE calls ADD COLUMN box TEXT NOT NULL DEFAULT '';
+UPDATE calls SET box = email;
+DROP INDEX calls_email;
+CREATE INDEX calls_box ON calls(box, createdAt);
+-- the host has ended the call for everyone: guests cannot open the room again
+ALTER TABLE calls ADD COLUMN ended INTEGER NOT NULL DEFAULT 0;
+CREATE INDEX log_at ON log(at);
 `]
 
-type Store = { db: DatabaseSync; cache: Map<string, StatementSync>; depth: number }
+type Store = { db: DatabaseSync; cache: Map<string, StatementSync>; depth: number; writes: number }
 const g = globalThis as unknown as { __store?: Store }
 
 export function openDb(file: string): Store {
@@ -81,7 +90,7 @@ export function openDb(file: string): Store {
       db.exec('COMMIT')
     } catch (e) { db.exec('ROLLBACK'); throw e }
   }
-  return { db, cache: new Map(), depth: 0 }
+  return { db, cache: new Map(), depth: 0, writes: 0 }
 }
 
 function store() {
@@ -104,15 +113,19 @@ type Args = Record<string, SQLInputValue> | SQLInputValue[]
 const bind = (a?: Args) => (a === undefined ? [] : Array.isArray(a) ? a : [a]) as SQLInputValue[]
 export const all = <T>(sql: string, a?: Args) => prep(sql).all(...bind(a)) as T[]
 export const one = <T>(sql: string, a?: Args) => prep(sql).get(...bind(a)) as T | undefined
+/** goes up with every change of the data: what was counted from it before may be old */
+export const writes = () => store().writes
+const wrote = (n: number) => { if (n) store().writes++; return n }
 /** returns the number of changed rows */
-export const run = (sql: string, a?: Args) => Number(prep(sql).run(...bind(a)).changes)
+export const run = (sql: string, a?: Args) => wrote(Number(prep(sql).run(...bind(a)).changes))
 /** column names come from the code, never from a request */
 export function insert(table: string, row: Record<string, SQLInputValue>) {
   const k = Object.keys(row)
+  wrote(1)
   return Number(prep(`INSERT INTO ${table} (${k.join(', ')}) VALUES (${k.map(() => '?').join(', ')})`).run(...Object.values(row)).lastInsertRowid)
 }
 export const update = (table: string, id: number, row: Record<string, SQLInputValue>) =>
-  Number(prep(`UPDATE ${table} SET ${Object.keys(row).map((x) => `${x} = ?`).join(', ')} WHERE id = ?`).run(...Object.values(row), id).changes)
+  wrote(Number(prep(`UPDATE ${table} SET ${Object.keys(row).map((x) => `${x} = ?`).join(', ')} WHERE id = ?`).run(...Object.values(row), id).changes))
 
 /** All or nothing. `fn` must not await: the lock is held by staying on the thread. */
 export function tx<T>(fn: () => T): T {

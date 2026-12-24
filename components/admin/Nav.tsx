@@ -13,7 +13,7 @@ export function Nav({ logo, count, theme }: { logo: React.ReactNode; count: numb
   return (
     <aside className="side">
       <div className="side-logo">{logo}</div>
-      <nav className="side-nav">{all.map(([href, label, icon]) => <Link key={href} href={href} aria-current={here(href) ? 'page' : undefined}><Icon name={icon} /><span>{label}</span>{href === '/admin' && count > 0 && <b className="side-count">{count}</b>}</Link>)}</nav>
+      <nav className="side-nav" aria-label={t.menu}>{all.map(([href, label, icon]) => <Link key={href} href={href} aria-current={here(href) ? 'page' : undefined}><Icon name={icon} /><span>{label}</span>{href === '/admin' && count > 0 && <b className="side-count">{count}</b>}</Link>)}</nav>
       <div className="side-foot">
         <a href="/" target="_blank" rel="noopener"><Icon name="out" /><span>{t.page}</span></a>
         <button type="button" onClick={async () => { await post('/api/auth', { action: 'logout' }); location.href = '/login' }}><Icon name="exit" /><span>{t.out}</span></button>

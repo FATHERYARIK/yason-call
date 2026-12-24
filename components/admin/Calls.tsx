@@ -45,7 +45,7 @@ export function CallLine({ call: c, tz, day }: { call: CallItem; tz: string; day
 export function ByDay({ calls, tz, today, tomorrow }: { calls: (CallItem & { date: string })[]; tz: string; today: string; tomorrow: string }) {
   const t = useA().calls, lang = useLang(), dates = [...new Set(calls.map((c) => c.date))]
   return dates.map((d) => (
-    <section key={d} className="group"><h3>{d === today ? `${t.today}, ${dateWords(d, lang, { day: 'numeric', month: 'long' })}` : d === tomorrow ? `${t.tomorrow}, ${dateWords(d, lang, { day: 'numeric', month: 'long' })}` : cap(dateWords(d, lang))}</h3>
+    <section key={d} className="group"><h2 className="day">{d === today ? `${t.today}, ${dateWords(d, lang, { day: 'numeric', month: 'long' })}` : d === tomorrow ? `${t.tomorrow}, ${dateWords(d, lang, { day: 'numeric', month: 'long' })}` : cap(dateWords(d, lang))}</h2>
       <ul className="card lines">{calls.filter((c) => c.date === d).map((c) => <CallLine key={c.id} call={c} tz={tz} />)}</ul></section>
   ))
 }

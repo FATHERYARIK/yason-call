@@ -3,7 +3,7 @@ import type { AdminDict } from '../en/admin'
 const plural = (n: number, one: string, few: string, many: string) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many }
 
 const ru: AdminDict = {
-  nav: { calls: 'Звонки', schedule: 'Расписание', history: 'История', widget: 'Виджет', settings: 'Настройки', page: 'Страница записи', out: 'Выйти' },
+  nav: { menu: 'Меню', filter: 'Состояние', pages: 'Страницы', calls: 'Звонки', schedule: 'Расписание', history: 'История', widget: 'Виджет', settings: 'Настройки', page: 'Страница записи', out: 'Выйти' },
   save: 'Сохранить', saved: 'Сохранено', saving: 'Сохраняем', unsaved: 'Есть несохранённые изменения', undo: 'Отменить', cancel: 'Отмена', edit: 'Изменить', del: 'Удалить', add: 'Добавить', open: 'Открыть', any: 'Любой', search: 'Поиск', on: 'Вкл.', off: 'Выкл.',
   status: { pending: 'Ждёт вашего ответа', confirmed: 'Подтверждён', proposed: 'Ждём ответа гостя', cancelled: 'Отменён', done: 'Состоялся', noshow: 'Не состоялся' },
   login: { title: 'Вход', email: 'Почта', password: 'Пароль', submit: 'Войти' },

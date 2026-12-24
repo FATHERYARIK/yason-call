@@ -2,7 +2,7 @@ import type { CallStatus } from '@/lib/types'
 
 /** The owner's pages. */
 const en = {
-  nav: { calls: 'Calls', schedule: 'Schedule', history: 'History', widget: 'Widget', settings: 'Settings', page: 'Booking page', out: 'Sign out' },
+  nav: { menu: 'Menu', filter: 'Status', pages: 'Pages', calls: 'Calls', schedule: 'Schedule', history: 'History', widget: 'Widget', settings: 'Settings', page: 'Booking page', out: 'Sign out' },
   save: 'Save', saved: 'Saved', saving: 'Saving', unsaved: 'You have unsaved changes', undo: 'Undo', cancel: 'Cancel', edit: 'Edit', del: 'Delete', add: 'Add', open: 'Open', any: 'Any', search: 'Search', on: 'On', off: 'Off',
   status: { pending: 'Needs your answer', confirmed: 'Confirmed', proposed: 'Waiting for the guest', cancelled: 'Cancelled', done: 'Took place', noshow: 'Did not take place' } as Record<CallStatus, string>,
   login: { title: 'Sign in', email: 'Email', password: 'Password', submit: 'Sign in' },

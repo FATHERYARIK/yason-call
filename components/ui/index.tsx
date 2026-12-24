@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { publicDict } from '@/locales/public'
 import type { Lang } from '@/lib/time'
 import type { ThemeChoice } from '@/lib/types'
@@ -21,8 +21,8 @@ export function LangSwitch({ langs }: { langs: Lang[] }) {
   if (langs.length < 2) return null
   const go = (l: Lang) => { remember('lang', l); const u = new URL(location.href); u.searchParams.delete('lang'); location.replace(u) }
   return (
-    <div className="seg" role="group">
-      {langs.map((l) => <button key={l} type="button" lang={l} aria-pressed={l === lang} aria-label={publicDict[l].langName} onClick={() => l !== lang && go(l)}>{l.toUpperCase()}</button>)}
+    <div className="seg" role="group" aria-label={publicDict[lang].language}>
+      {langs.map((l) => <button key={l} type="button" lang={l} aria-pressed={l === lang} aria-label={`${l.toUpperCase()}, ${publicDict[l].langName}`} onClick={() => l !== lang && go(l)}>{l.toUpperCase()}</button>)}
     </div>
   )
 }
@@ -34,8 +34,8 @@ export function ThemeSwitch({ theme }: { theme: ThemeChoice }) {
   const pick = (v: ThemeChoice) => { setNow(v); document.documentElement.dataset.theme = v; remember('theme', v) }
   const all: [ThemeChoice, 'device' | 'sun' | 'moon'][] = [['auto', 'device'], ['light', 'sun'], ['dark', 'moon']]
   return (
-    <div className="seg seg--theme" role="radiogroup" aria-label={t.label}>
-      {all.map(([v, icon]) => <button key={v} type="button" role="radio" aria-checked={now === v} aria-label={t[v]} title={t[v]} onClick={() => pick(v)}><Icon name={icon} /></button>)}
+    <div className="seg seg--theme" role="group" aria-label={t.label}>
+      {all.map(([v, icon]) => <button key={v} type="button" aria-pressed={now === v} aria-label={t[v]} title={t[v]} onClick={() => pick(v)}><Icon name={icon} /></button>)}
     </div>
   )
 }
@@ -43,7 +43,8 @@ export function ThemeSwitch({ theme }: { theme: ThemeChoice }) {
 // ── dialog: the browser's own, so focus, Escape and the page behind are taken care of ──
 export function Dialog({ title, onClose, children, foot, wide }: { title: string; onClose: () => void; children: React.ReactNode; foot?: React.ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null), t = useT(), id = useId()
-  useEffect(() => {
+  // a layout effect: its end comes while the dialog is still in the page, so the browser gives the focus back to the button
+  useLayoutEffect(() => {
     const d = ref.current!
     if (!d.open) d.showModal()
     const was = document.documentElement.style.overflow

@@ -85,7 +85,7 @@ export function Stage({ view, room }: { view: RoomView; room: Room }) {
           <div className="dlg-head"><h2>{panel === 'chat' ? t.chat : t.people}</h2><button type="button" className="btn btn--bare btn--icon" aria-label={d.close} onClick={() => setPanel(null)}><Icon name="close" /></button></div>
           {panel === 'chat' ? <Chat messages={chatMessages} busy={isSending} onSend={send} /> : (
             <div className="dlg-body">
-              <ul className="ppl">{[room.localParticipant as Participant, ...others].map((p) => <Person key={p.identity} p={p} onRemove={view.isHost && !p.isLocal ? async () => { if (window.confirm(t.removeQ(p.name || '?'))) await host('kick', { identity: p.identity }) } : undefined} />)}</ul>
+              <ul className="ppl">{[room.localParticipant as Participant, ...others].map((p) => <Person key={p.identity} p={p} onRemove={view.isHost && !p.isLocal ? async () => { if (window.confirm(t.removeQ(p.name || '?')) && await host('kick', { identity: p.identity })) setLocked(true) } : undefined} />)}</ul>
               {view.isHost && <Switch label={t.lock} checked={locked} onChange={async (on) => { setLocked(on); if (!(await host('lock', { on }))) setLocked(!on) }} />}
               <CopyButton text={view.link} label={t.copyLink} />
             </div>
@@ -123,7 +123,7 @@ function Tile({ at, big }: { at: TrackReferenceOrPlaceholder; big?: boolean }) {
   return (
     <div className={`tile${speaking ? ' is-speaking' : ''}${big ? ' tile--big' : ''}`}>
       {video ? <VideoTrack trackRef={video} className={`${front ? 'is-mirror' : ''}${size && size.height > size.width ? ' is-tall' : ''}`} /> : <span className="tile-face" aria-hidden="true">{initials(p.name || '?')}</span>}
-      <span className="tile-name">{!p.isMicrophoneEnabled && <Icon name="micOff" />}{p.name || '?'}{p.isLocal && ` (${t.you})`}</span>
+      <span className="tile-name">{!p.isMicrophoneEnabled && <Icon name="micOff" />}{p.name || '?'}{p.isLocal ? ` (${t.you})` : isHost(p) && ` (${t.hostTag})`}</span>
     </div>
   )
 }
@@ -131,7 +131,7 @@ function Tile({ at, big }: { at: TrackReferenceOrPlaceholder; big?: boolean }) {
 function Person({ p, onRemove }: { p: Participant; onRemove?: () => void }) {
   const t = useT().room
   return (
-    <li><span className="ppl-face" aria-hidden="true">{initials(p.name || '?')}</span><span className="ppl-name">{p.name || '?'}{p.isLocal && ` (${t.you})`}{isHost(p) && !p.isLocal && <Icon name="video" />}</span>
+    <li><span className="ppl-face" aria-hidden="true">{initials(p.name || '?')}</span><span className="ppl-name">{p.name || '?'}{p.isLocal ? ` (${t.you})` : isHost(p) && ` (${t.hostTag})`}</span>
       <Icon name={p.isMicrophoneEnabled ? 'mic' : 'micOff'} />
       {onRemove && <button type="button" className="btn btn--bare btn--icon btn--small" aria-label={`${t.remove}: ${p.name}`} title={t.remove} onClick={onRemove}><Icon name="close" /></button>}
     </li>

@@ -9,6 +9,8 @@ const config: NextConfig = {
   outputFileTracingRoot: import.meta.dirname,
   turbopack: { root: import.meta.dirname },
   poweredByHeader: false,
+  // pictures are made small when they are uploaded: the resizer would only be one more thing open to strangers
+  images: { unoptimized: true },
   reactStrictMode: true,
   // the page's own headers (CSP and the rest) are set in proxy.ts: they depend on the settings
   headers: async () => [

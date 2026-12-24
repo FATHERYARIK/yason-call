@@ -67,7 +67,7 @@ export async function sendDue() {
           // 5xx about the recipient is final; a refused login or a dead server may be mended
           const final = m.attempts + 1 >= PAUSE_MIN.length || (err.code === 'EENVELOPE' && (err.responseCode ?? 0) >= 500)
           run('UPDATE mails SET error = ?, failedAt = ? WHERE id = ?', [text, final ? Date.now() : null, m.id])
-          console.error(`[mail] ${m.id} attempt ${m.attempts + 1}: ${text}`)
+          console.error(`[mail] ${m.id} attempt ${m.attempts + 1}: ${text.replace(/[^\s<>@]+@/g, '…@')}`) // no addresses in the log
         }
       }
     } while (g.__again)

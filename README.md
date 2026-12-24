@@ -78,6 +78,10 @@ If you write the web server config yourself:
 - always set `X-Real-IP` to the visitor's address: limits on attempts are counted by it;
 - do not open ports 3000 and 7880 to the outside.
 
+Two setups where every visitor would look like one and share the limits, sign-in included:
+- **Behind Cloudflare or another CDN** tell the web server to take the real address from it: `set_real_ip_from` and `real_ip_header CF-Connecting-IP` in nginx, `trusted_proxies` in Caddy. Calls need the server's own address: pass it as `--ip`.
+- **IPv6 with Docker:** without IPv6 turned on in Docker, visitors with IPv6 come from Docker's own address. Turn it on there or do not give the domain an AAAA record.
+
 ## Widget
 
 The admin has a page with ready code. In short:
@@ -123,7 +127,7 @@ Any SMTP server: your mailbox at a mail provider or a mail service. Set it up in
 
 ## Backup and update
 
-All data is in one folder: `./data`, or the `data` volume with Docker. It holds the database, the pictures and `secret.key`, which signs the links in letters already sent. Keep the copy private.
+All data is in one folder: `./data`, or the `data` volume with Docker. It holds the database, the pictures and `secret.key`, which signs the links in letters already sent. Keep the copy private. The service also keeps a copy of the database for each of the last seven days in `backups` inside the same folder, so a deleted call is gone from everywhere after a week.
 
 ```sh
 # a copy of the data from Docker

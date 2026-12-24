@@ -24,7 +24,8 @@ export function allow(key: string, max: number, minutes: number, peek = false) {
   if (!peek) list.push(now)
   if (list.length) hits.set(key, list); else hits.delete(key)
   if (hits.size > 5000) for (const [k, l] of hits) if (l[l.length - 1] < now - 864e5) hits.delete(k)
-  if (hits.size > 50000) hits.clear() // a flood of addresses must not fill the memory
+  // a flood of addresses must not fill the memory, nor wipe what is known about guessed passwords
+  if (hits.size > 50000) for (const k of hits.keys()) if (!/^(login|setup|password):/.test(k) || hits.size > 200000) hits.delete(k)
   return true
 }
 export const forget = (key: string) => { hits.delete(key) }

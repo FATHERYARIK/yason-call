@@ -14,6 +14,7 @@
 .adm-head h1 + p { margin-top: 4px; }
 .narrow { display: flex; flex-direction: column; gap: 16px; max-width: 760px; }
 .narrow--wide { max-width: none; }
+@media (pointer: coarse) { .backlink { min-height: 44px !important; } }
 .backlink { display: inline-flex; align-items: center; gap: 6px; align-self: start; min-height: 36px; margin-bottom: -12px; color: var(--muted); font-size: 15px; font-weight: 600; text-decoration: none; }
 .pad { display: flex; flex-direction: column; gap: 20px; padding: 24px; min-width: 0; }
 .pad .dl { border-top: 0; margin: -13px 0; } .pad .dl > div:last-child { border-bottom: 0; }
@@ -25,7 +26,7 @@
 .note:has(> .btn) { align-items: center; justify-content: space-between; flex-wrap: wrap; }
 
 .group { display: grid; gap: 10px; }
-.group > h3 { font-size: 15px; font-weight: 600; color: var(--muted); }
+.group > .day { font-size: 15px; font-weight: 600; color: var(--muted); }
 .lines { overflow: hidden; }
 .line { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; align-items: center; gap: 8px 16px; padding: 14px 20px; }
 .line + .line { border-top: 1px solid var(--line); }

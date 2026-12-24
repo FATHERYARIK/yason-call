@@ -42,9 +42,9 @@ export type CallStatus = 'pending' | 'confirmed' | 'proposed' | 'cancelled' | 'd
 export type CallRow = {
   id: number; code: string; reqId: string | null; kind: 'booking' | 'instant'; status: CallStatus
   startsAt: number; endsAt: number; proposedAt: number | null; proposedNote: string | null
-  title: string | null; name: string; email: string; phone: string; channel: Channel | ''; handle: string; comment: string
+  title: string | null; name: string; email: string; box: string; phone: string; channel: Channel | ''; handle: string; comment: string
   lang: Lang; tz: string; note: string; cancelledBy: 'guest' | 'host' | 'system' | null; cancelReason: string | null
-  seq: number; agreedAt: number; metAt: number | null; locked: number; seen: number; consentAt: number | null; createdAt: number
+  seq: number; agreedAt: number; metAt: number | null; locked: number; ended: number; seen: number; consentAt: number | null; createdAt: number
 }
 export type LogRow = { id: number; callId: number; at: number; actor: 'guest' | 'host' | 'system'; type: string; data: string | null }
 export type DayRow = { date: string; windows: Window[] }

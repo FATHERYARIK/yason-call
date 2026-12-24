@@ -14,7 +14,7 @@ export type PersonRow = { id: number; visitId: number; identity: string; name: s
 
 /** Whether the room lets a guest in now. The host may come at any time while the call is not cancelled. */
 export function doorState(c: CallRow, now = Date.now()): 'open' | ErrorCode {
-  if (c.status === 'cancelled') return 'over'
+  if (c.status === 'cancelled' || c.ended) return 'over'
   if (c.kind === 'instant') return c.status === 'confirmed' && now < c.startsAt + INSTANT_HOURS * 36e5 ? 'open' : 'over'
   if (c.status === 'pending' || c.status === 'proposed') return 'state'
   if (now < c.startsAt - EARLY_MIN * 6e4) return 'early'
@@ -23,6 +23,8 @@ export function doorState(c: CallRow, now = Date.now()): 'open' | ErrorCode {
 
 export async function enter(c: CallRow, o: { host: boolean; device: string; name: string }): Promise<{ token: string } | { error: ErrorCode }> {
   if (!livekitReady()) return { error: 'video' }
+  // the host ended the call and comes back in time: it is open again
+  if (o.host && c.ended && doorState({ ...c, ended: 0 }) === 'open') { update('calls', c.id, { ended: 0 }); c = { ...c, ended: 0 } }
   const door = doorState(c), s = getSettings()
   if (door !== 'open' && !(o.host && (door === 'early' || door === 'state'))) return { error: door }
   const identity = o.host ? HOST_IDENTITY : guestIdentity(c.code, o.device)
@@ -49,12 +51,15 @@ export async function endForAll(c: CallRow) {
   await rooms().deleteRoom(c.code).catch(() => null)
   tx(() => {
     const now = callById(c.id)!
-    if (now.status === 'confirmed' && now.metAt) update('calls', c.id, { status: 'done' })
+    // a room the host only looked into before the guest came stays open for the guest
+    if (now.metAt) update('calls', c.id, { ended: 1, ...(now.status === 'confirmed' ? { status: 'done' } : {}) })
     else if (now.status === 'confirmed' && now.kind === 'instant') update('calls', c.id, { status: 'noshow' })
     note(c.id, 'host', 'ended')
   })
 }
+/** Removed means the room is closed to newcomers too: otherwise the same person comes back from another tab. */
 export async function kick(c: CallRow, identity: string) {
+  update('calls', c.id, { locked: 1 })
   run('UPDATE people SET kicked = 1 WHERE identity = ? AND host = 0 AND visitId IN (SELECT id FROM visits WHERE callId = ?)', [identity, c.id])
   await rooms().removeParticipant(c.code, identity).catch(() => null)
 }
@@ -69,20 +74,25 @@ export function onEvent(e: WebhookEvent) {
   const room = e.room, c = room && callByCode(room.name)
   if (!room?.sid || !c) return
   const now = Date.now(), at = ms(e.createdAt, now), p = e.participant
-  let wake = false
+  let wake = false, out = ''
   tx(() => {
     if (e.event === 'room_started') visitOf(c, room.sid, at)
     else if (e.event === 'participant_joined' && p) {
-      const v = visitOf(c, room.sid, at), host = p.identity === HOST_IDENTITY
+      const host = p.identity === HOST_IDENTITY
+      // a pass taken before the removal or before the room was closed still opens the video server's door: shown out from here
+      const was = one<{ n: number; kicked: number | null }>('SELECT count(*) n, max(p.kicked) kicked FROM people p JOIN visits v ON v.id = p.visitId WHERE v.callId = ? AND p.identity = ?', [c.id, p.identity])!
+      if (!host && (was.kicked || (c.locked && !was.n))) { out = p.identity; return }
+      const v = visitOf(c, room.sid, at)
       run('INSERT INTO people (visitId, sid, identity, name, host, joinedAt) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (sid) DO NOTHING', [v.id, p.sid, p.identity, p.name.slice(0, 120), host ? 1 : 0, at])
       if (v.endedAt) update('visits', v.id, { endedAt: null })
       const inside = all<PersonRow>('SELECT * FROM people WHERE visitId = ? AND leftAt IS NULL', [v.id])
       const hostHere = inside.some((x) => x.host), guestHere = inside.some((x) => !x.host)
       if (hostHere && guestHere && !c.metAt) update('calls', c.id, { metAt: at })
-      if (!host && !hostHere) { toHost(getSettings(), { ...c, name: c.name || p.name }, 'hWaiting', { now, key: String(v.id), expiresAt: now + 15 * 6e4 }); wake = true }
+      if (!host && !hostHere) { toHost(getSettings(), { ...c, name: c.name || p.name }, 'hWaiting', { now, key: `${c.id}:${Math.floor(now / 36e5)}`, expiresAt: now + 15 * 6e4 }); wake = true }
     } else if ((e.event === 'participant_left' || e.event === 'participant_connection_aborted') && p) run('UPDATE people SET leftAt = ? WHERE sid = ? AND leftAt IS NULL', [at, p.sid])
     else if (e.event === 'room_finished') close(room.sid, at)
   })
+  if (out && livekitReady()) void rooms().removeParticipant(c.code, out).catch(() => null)
   if (wake) kickMail()
 }
 function close(sid: string, at: number) {

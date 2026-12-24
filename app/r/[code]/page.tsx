@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> { return { title: wo
 export default async function Page({ params }: PageProps<'/r/[code]'>) {
   const { code } = await params, c = CODE_RE.test(code) ? callByCode(code) : undefined
   if (!c) { allow(`room-miss:${clientIp(await headers())}`, 20, 60); notFound() }
-  const { lang, theme } = await pageContext(), s = getSettings(), host = !!(await currentUser()), door = livekitReady() ? doorState(c) : 'video'
+  const { lang, theme } = await pageContext(), s = getSettings(), host = !!(await currentUser()), door = livekitReady() ? doorState(host ? { ...c, ended: 0 } : c) : 'video'
   const view: RoomView = {
     code: c.code, kind: c.kind, title: c.title || (host ? c.name : '') || '', host: hostName(s, lang), isHost: host, door: host && (door === 'early' || door === 'state') ? 'open' : door,
     startsAt: c.startsAt, endsAt: c.endsAt, opensAt: c.startsAt - EARLY_MIN * 6e4, locked: !!c.locked, link: roomUrl(c), card: host ? `/admin/calls/${c.id}` : '',

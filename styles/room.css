@@ -5,6 +5,7 @@
 .pre-form { display: flex; flex-direction: column; gap: 18px; padding: 28px; }
 .pre-form h1 + p { margin-top: 6px; }
 .pre-off { display: grid; justify-items: center; align-content: center; gap: 12px; height: 100%; padding: 24px 24px 72px; text-align: center; color: var(--muted); }
+.tile:not(:has(.pre-btns)) > .pre-off { padding-block: 16px; }
 .pre-off > svg { width: 36px; height: 36px; }
 .pre-off p { max-width: 320px; font-size: 15px; line-height: 1.45; }
 .pre-btns { position: absolute; inset: auto 0 16px; display: flex; justify-content: center; gap: 10px; }
