@@ -21,7 +21,7 @@ export function AuthForm({ mode, next, needCode }: { mode: 'login' | 'setup'; ne
     <form className="card auth" onSubmit={submit}>
       <div><h1>{t.title}</h1>{mode === 'setup' && <p className="muted" style={{ marginTop: 8 }}>{a.setup.text}</p>}</div>
       {needCode && <Field name="code" label={a.setup.code} autoComplete="off" inputMode="text" autoFocus />}
-      <Field name="email" type="email" label={t.email} hint={mode === 'setup' ? a.setup.emailHint : undefined} autoComplete="username" autoCapitalize="none" spellCheck={false} />
+      <Field name="email" type={mode === 'setup' ? 'email' : 'text'} label={t.email} hint={mode === 'setup' ? a.setup.emailHint : undefined} autoComplete="username" autoCapitalize="none" spellCheck={false} />
       <Field name="password" type="password" label={t.password} hint={mode === 'setup' ? a.setup.passwordHint : undefined} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={mode === 'setup' ? 10 : undefined} />
       {bad && <p className="note note--red" role="alert">{bad}</p>}
       <button className="btn btn--main btn--big" disabled={busy} data-busy={busy || undefined}>{t.submit}</button>

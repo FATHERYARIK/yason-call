@@ -12,7 +12,7 @@ const en = {
     consent: 'We need your consent to book the call', time: 'Pick a time', many: 'Too many attempts. Please wait a few minutes.', notFound: 'We could not find this page. Check the link in your email.',
     state: 'The booking has changed in the meantime. Reload the page.', early: 'The room opens 15 minutes before the start.', over: 'This call is over.', locked: 'The host has closed the room to new people.',
     removed: 'The host has removed you from the call.', full: 'The room is full.', video: 'Video is not available right now. Please contact the host.', server: 'Something went wrong. Please try again.',
-    auth: 'Please sign in again', login: 'Wrong email or password', setup: 'Wrong setup code', password: 'The password must have at least 10 characters', file: 'This file does not fit', smtp: 'The mail server did not answer',
+    auth: 'Please sign in again', login: 'Wrong login or password', setup: 'Wrong setup code', password: 'The password must have at least 10 characters', file: 'This file does not fit', smtp: 'The mail server did not answer',
     past: 'This time has already passed', overlap: 'Another call is planned at this time', offline: 'No connection. Check the internet and try again.',
   } as Record<ErrorCode, string>,
   book: {

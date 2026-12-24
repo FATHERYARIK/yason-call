@@ -1,11 +1,12 @@
 import 'server-only'
-import { randomBytes, randomInt, scrypt } from 'node:crypto'
+import { randomBytes, randomInt } from 'node:crypto'
 import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { insert, one, run, tx } from './db'
 import { HTTPS } from './env'
 import { same, sha256 } from './keys'
 import { allow, clientIp, forget } from './limits'
+import { crowded, foreign, hashPassword, passwordOk } from './password'
 import { EMAIL_RE } from './settings'
 import type { ErrorCode } from './types'
 
@@ -15,26 +16,7 @@ const DAYS = 30
 export const SESSION_COOKIE = HTTPS ? '__Host-session' : 'session'
 export const MIN_PASSWORD = 10
 
-const kdf = (password: string, salt: string) => new Promise<string>((ok, no) =>
-  scrypt(password.normalize('NFKC'), salt, 64, { N: 32768, r: 8, p: 3, maxmem: 128 * 1024 * 1024 }, (e, k) => (e ? no(e) : ok(k.toString('hex')))))
-// One at a time: each check takes 32 MB and a processor core for a moment, a crowd of guesses must not take them all
-const q = globalThis as unknown as { __kdf?: { last: Promise<unknown>; waiting: number } }
-const line = (q.__kdf ??= { last: Promise.resolve(), waiting: 0 })
-const inTurn = <T,>(fn: () => Promise<T>): Promise<T> => {
-  line.waiting++
-  const r = line.last.then(fn).finally(() => { line.waiting-- })
-  line.last = r.catch(() => null)
-  return r
-}
-export async function hashPassword(password: string) {
-  const salt = randomBytes(16).toString('hex')
-  return `scrypt$${salt}$${await inTurn(() => kdf(password, salt))}`
-}
-async function passwordOk(password: string, stored: string) {
-  const [, salt, hash] = stored.split('$')
-  return same(await inTurn(() => kdf(password, salt ?? 'x')), hash ?? '')
-}
-
+/** `email` is what the owner signs in with: an address, or a plain login */
 export type User = { id: number; email: string }
 export const hasUser = () => !!one('SELECT 1 FROM users LIMIT 1')
 
@@ -71,7 +53,7 @@ export async function endSession(everywhere = false) {
 /** Five wrong tries from one address lock it for a quarter of an hour; five hundred from everywhere close the door for a while. */
 export async function signIn(email: string, password: string): Promise<ErrorCode | null> {
   const ip = clientIp(await headers()), key = `login:${ip}`
-  if (line.waiting >= 10) return 'many'
+  if (crowded()) return 'many'
   // counted before the check: it takes time, and many tries sent at once would all get in ahead of the count
   if (!allow(key, 5, 15) || !allow('login:all', 500, 15)) return 'many'
   const u = one<User & { password: string }>('SELECT id, email, password FROM users WHERE email = ?', [email.trim().toLowerCase().slice(0, 254)])
@@ -79,6 +61,7 @@ export async function signIn(email: string, password: string): Promise<ErrorCode
   const ok = password.length <= 512 && (await passwordOk(password, u?.password ?? 'scrypt$0$0')) && !!u
   if (!ok) { console.warn(`[login] failed ip=${ip}`); return 'login' }
   forget(key)
+  if (foreign(u!.password)) run('UPDATE users SET password = ? WHERE id = ?', [await hashPassword(password), u!.id])
   await startSession(u!.id)
   return null
 }

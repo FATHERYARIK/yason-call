@@ -5,7 +5,7 @@ const en = {
   nav: { menu: 'Menu', filter: 'Status', pages: 'Pages', calls: 'Calls', schedule: 'Schedule', history: 'History', widget: 'Widget', settings: 'Settings', page: 'Booking page', out: 'Sign out' },
   save: 'Save', saved: 'Saved', saving: 'Saving', unsaved: 'You have unsaved changes', undo: 'Undo', cancel: 'Cancel', edit: 'Edit', del: 'Delete', add: 'Add', open: 'Open', any: 'Any', search: 'Search', on: 'On', off: 'Off',
   status: { pending: 'Needs your answer', confirmed: 'Confirmed', proposed: 'Waiting for the guest', cancelled: 'Cancelled', done: 'Took place', noshow: 'Did not take place' } as Record<CallStatus, string>,
-  login: { title: 'Sign in', email: 'Email', password: 'Password', submit: 'Sign in' },
+  login: { title: 'Sign in', email: 'Login or email', password: 'Password', submit: 'Sign in' },
   setup: { title: 'Welcome', text: 'Create the owner’s account. The setup code is in the server’s log, or in SETUP_CODE if you have set it.', code: 'Setup code', email: 'Your email', emailHint: 'You sign in with it, and letters about new bookings come here', password: 'Password', passwordHint: 'At least 10 characters', submit: 'Create the account' },
   start: {
     title: 'Before the first booking', text: 'A few steps, and the page is ready for guests.',

@@ -4,7 +4,7 @@ import { one, run } from '@/lib/db'
 import { body, done, fail } from '@/lib/http'
 import { seal } from '@/lib/keys'
 import { layout } from '@/lib/letters'
-import { cleanSection, getSettings, putDay, putSection } from '@/lib/settings'
+import { cleanSection, EMAIL_RE, getSettings, putDay, putSection } from '@/lib/settings'
 import { cleanWindows } from '@/lib/slots'
 import { kickMail, mailReady, sendLetter, smtpBind } from '@/lib/smtp'
 import { isDate, type Lang } from '@/lib/time'
@@ -55,8 +55,9 @@ const ACTIONS: Record<string, (b: Body, u: User) => unknown | Promise<unknown>> 
     putSection(k, v)
   },
   test: async (_b, u) => {
-    const s = getSettings(), to = s.notify.email || u.email, lang = s.brand.langs[0]
+    const s = getSettings(), to = [s.notify.email, u.email].find((e) => EMAIL_RE.test(e)), lang = s.brand.langs[0]
     if (!mailReady(s)) throw new CallError('smtp')
+    if (!to) throw new CallError('email') // the owner signs in with a plain login and has not said where letters go
     const title = lang === 'ru' ? 'Почта работает' : 'Mail works', text = lang === 'ru' ? 'Это пробное письмо. Письма гостям уйдут так же.' : 'This is a test letter. Letters to guests go the same way.'
     try { await sendLetter(s, { to, subject: title, ...layout(s, { lang, title, preview: text, text: [text], facts: [] }) }) } catch (e) { return Response.json({ ok: false, error: 'smtp', detail: String((e as Error).message ?? e).slice(0, 300) }, { status: 502 }) }
     return { to }
