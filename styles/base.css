@@ -68,6 +68,8 @@ img { max-width: 100%; }
 .btn--small { min-height: 36px; padding: 6px 14px; font-size: 14px; }
 .btn--icon { width: 44px; padding: 0; flex: none; }
 .btn--small.btn--icon { width: 36px; }
+/* a small button stays small to the eye, a finger gets 44px */
+@media (pointer: coarse) { .btn--small { position: relative; } .btn--small::after { content: ""; position: absolute; inset: -5px -1px; } }
 .btn svg { width: 18px; height: 18px; }
 @media (hover: hover) {
   .btn:not(:disabled):hover { background: var(--fill); border-color: var(--line-3); }
