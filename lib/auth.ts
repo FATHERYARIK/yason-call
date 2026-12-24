@@ -8,6 +8,7 @@ import { same, sha256 } from './keys'
 import { allow, clientIp, forget } from './limits'
 import { crowded, foreign, hashPassword, passwordOk } from './password'
 import { EMAIL_RE } from './settings'
+import { ssoOn } from './sso'
 import type { ErrorCode } from './types'
 
 /** One owner. Sessions live in the database (hashed), so signing out really ends them, on one device or on all. */
@@ -24,30 +25,38 @@ export async function currentUser(): Promise<User | null> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value
   if (!token || token.length > 100) return null
   const id = sha256(token), now = Date.now()
-  const s = one<User & { seenAt: number }>('SELECT u.id, u.email, s.seenAt FROM sessions s JOIN users u ON u.id = s.userId WHERE s.id = ? AND s.expiresAt > ?', [id, now])
+  const s = one<User & { seenAt: number; until: number | null }>('SELECT u.id, u.email, s.seenAt, s.until FROM sessions s JOIN users u ON u.id = s.userId WHERE s.id = ? AND s.expiresAt > ? AND (s.until IS NULL OR s.until > ?)', [id, now, now])
   if (!s) return null
-  if (now - s.seenAt > 36e5) run('UPDATE sessions SET seenAt = ?, expiresAt = ? WHERE id = ?', [now, now + DAYS * 864e5, id])
+  if (now - s.seenAt > 36e5) run('UPDATE sessions SET seenAt = ?, expiresAt = ? WHERE id = ?', [now, Math.min(now + DAYS * 864e5, s.until ?? Infinity), id])
   return { id: s.id, email: s.email }
 }
 /** At the top of every admin page. Actions and routes check with currentUser and answer with an error. */
 export async function requireUser(back = '/admin') {
   const u = await currentUser()
-  if (!u) redirect(hasUser() ? `/login?next=${encodeURIComponent(back)}` : '/setup')
+  if (!u) redirect(!hasUser() ? '/setup' : ssoOn() ? `/api/sso?to=${encodeURIComponent(back)}` : `/login?next=${encodeURIComponent(back)}`)
   return u
 }
 
-async function startSession(userId: number) {
+type Shared = { sso: string; until: number }
+async function startSession(userId: number, shared?: Shared | null) {
   const token = randomBytes(32).toString('base64url'), now = Date.now()
   run('DELETE FROM sessions WHERE expiresAt < ?', [now])
-  insert('sessions', { id: sha256(token), userId, createdAt: now, seenAt: now, expiresAt: now + DAYS * 864e5, agent: ((await headers()).get('user-agent') ?? '').slice(0, 300) })
+  insert('sessions', { id: sha256(token), userId, createdAt: now, seenAt: now, expiresAt: Math.min(now + DAYS * 864e5, shared?.until ?? Infinity), sso: shared?.sso ?? null, until: shared?.until ?? null, agent: ((await headers()).get('user-agent') ?? '').slice(0, 300) })
   ;(await cookies()).set(SESSION_COOKIE, token, { httpOnly: true, secure: HTTPS, sameSite: 'lax', path: '/', maxAge: DAYS * 86400 })
 }
+/** true = it was the owner who signed out, not a stranger's empty request */
 export async function endSession(everywhere = false) {
-  const jar = await cookies(), token = jar.get(SESSION_COOKIE)?.value
-  const u = everywhere ? await currentUser() : null
-  if (u) run('DELETE FROM sessions WHERE userId = ?', [u.id])
+  const jar = await cookies(), token = jar.get(SESSION_COOKIE)?.value, u = await currentUser()
+  if (u && everywhere) run('DELETE FROM sessions WHERE userId = ?', [u.id])
   if (token) run('DELETE FROM sessions WHERE id = ?', [sha256(token)])
   jar.set(SESSION_COOKIE, '', { httpOnly: true, secure: HTTPS, sameSite: 'lax', path: '/', maxAge: 0 })
+  return !!u
+}
+
+/** The shared sign-in: only ever called with what a checked ticket says (lib/sso.ts). */
+export async function startShared(sso: string, until: number) {
+  const u = one<{ id: number }>('SELECT id FROM users ORDER BY id LIMIT 1')
+  if (u) await startSession(u.id, { sso, until: Math.min(until, Date.now() + 366 * 864e5) })
 }
 
 /** Five wrong tries from one address lock it for a quarter of an hour; five hundred from everywhere close the door for a while. */
@@ -72,8 +81,10 @@ export async function changePassword(user: User, old: string, next: string): Pro
   if (!row || !(await passwordOk(old.slice(0, 512), row.password))) return 'login'
   if (next.length < MIN_PASSWORD || next.length > 512) return 'password'
   const hash = await hashPassword(next)
+  // this browser stays signed in, and by the same right as before
+  const token = (await cookies()).get(SESSION_COOKIE)?.value ?? '', now = one<{ sso: string | null; until: number | null }>('SELECT sso, until FROM sessions WHERE id = ?', [sha256(token)])
   tx(() => { run('UPDATE users SET password = ? WHERE id = ?', [hash, user.id]); run('DELETE FROM sessions WHERE userId = ?', [user.id]) })
-  await startSession(user.id)
+  await startSession(user.id, now?.sso && now.until ? { sso: now.sso, until: now.until } : null)
   return null
 }
 

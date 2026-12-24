@@ -6,6 +6,8 @@ const STATUS: Partial<Record<ErrorCode, number>> = { taken: 409, state: 409, ove
 export const fail = (error: ErrorCode, detail?: string) => Response.json({ ok: false, error, detail }, { status: STATUS[error] ?? 400, headers: NO_STORE })
 export const done = <T,>(data: T) => Response.json({ ok: true, data }, { headers: NO_STORE })
 export const NO_STORE = { 'Cache-Control': 'no-store' }
+/** where to go after signing in: our own pages only, whatever the address says */
+export const ownPage = (to: unknown) => (typeof to === 'string' && /^\/(admin|r)(\/[\w/-]*)?$/.test(to) ? to : '/admin')
 
 /** The whole body, or null as soon as it is longer than `max`: a request without content-length must not fill the memory. */
 export async function readBody(req: Request, max: number): Promise<Buffer | null> {

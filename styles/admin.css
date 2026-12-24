@@ -23,6 +23,7 @@
 .cols { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .auth { display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: 440px; margin: 0 auto; padding: 32px 28px; }
+.auth-ways { display: flex; flex-direction: column; gap: 8px; }
 .note:has(> .btn) { align-items: center; justify-content: space-between; flex-wrap: wrap; }
 
 .group { display: grid; gap: 10px; }

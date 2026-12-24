@@ -1,13 +1,13 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
-import { Icon, LangSwitch, post, Select, Switch, toast, useT } from '@/components/ui'
+import { Icon, LangSwitch, Select, Switch, toast, useT } from '@/components/ui'
 import type { AdminSettings } from '@/lib/admin'
 import { onAccent } from '@/lib/color'
 import type { Lang } from '@/lib/time'
 import { CHANNELS, LANGS, type Need, type Result, type Settings, type ThemeChoice } from '@/lib/types'
 import { publicDict } from '@/locales/public'
-import { SaveBar, useA, useAct, useSection } from './kit'
+import { SaveBar, signOut, useA, useAct, useSection } from './kit'
 
 type InputProps = { label: string; hint?: string; value: string; onChange: (v: string) => void; area?: boolean } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'>
 function Input({ label, hint, value, onChange, area, ...rest }: InputProps) {
@@ -112,21 +112,21 @@ function Mail({ notify, smtp, env, ready }: { notify: Settings['notify']; smtp: 
   )
 }
 
-function Access() {
+function Access({ sso }: { sso: string }) {
   const a = useA(), t = a.settings, { act, busy } = useAct(), [f, setF] = useState({ old: '', next: '' }), [bad, setBad] = useState(''), d = useT()
   return (
     <>
-      <section className="card pad"><form className="col" onSubmit={async (e) => { e.preventDefault(); setBad(''); const r = await act('password', f, { ok: t.changed, quiet: ['login', 'password', 'many'] }); if (r.ok) setF({ old: '', next: '' }); else setBad(r.error === 'login' ? t.badOld : d.errors[r.error]) }}>
+      <section className="card pad"><form className="col" onSubmit={async (e) => { e.preventDefault(); setBad(''); const r = await act('password', f, { ok: sso ? t.changedShared : t.changed, quiet: ['login', 'password', 'many'] }); if (r.ok) setF({ old: '', next: '' }); else setBad(r.error === 'login' ? t.badOld : d.errors[r.error]) }}>
         <h2>{t.password}</h2><Input label={t.old} type="password" autoComplete="current-password" required value={f.old} onChange={(old) => setF({ ...f, old })} /><Input label={t.fresh} hint={a.setup.passwordHint} type="password" autoComplete="new-password" minLength={10} required value={f.next} onChange={(next) => setF({ ...f, next })} />
         {bad && <p className="note note--red" role="alert">{bad}</p>}<button className="btn btn--main" style={{ alignSelf: 'start' }} disabled={!!busy} data-busy={busy || undefined}>{a.save}</button></form></section>
       <section className="card pad"><h2>{t.adminLang}</h2><div className="acts"><LangSwitch langs={LANGS} /></div></section>
-      <section className="card pad"><h2>{t.sessions}</h2><p className="hint">{t.outAllHint}</p><button type="button" className="btn" style={{ alignSelf: 'start' }} onClick={async () => { await post('/api/auth', { action: 'logout', everywhere: true }); location.href = '/login' }}><Icon name="exit" />{t.outAll}</button></section>
+      <section className="card pad"><h2>{t.sessions}</h2><p className="hint">{sso ? t.outAllShared(sso) : t.outAllHint}</p><button type="button" className="btn" style={{ alignSelf: 'start' }} onClick={() => signOut(true)}><Icon name="exit" />{t.outAll}</button></section>
     </>
   )
 }
 
-export function SettingsTab({ tab, s, env, ready }: { tab: string; s: AdminSettings; env: boolean; ready: boolean }) {
+export function SettingsTab({ tab, s, env, ready, sso }: { tab: string; s: AdminSettings; env: boolean; ready: boolean; sso: string }) {
   // the row of tabs scrolls on a narrow phone: the open one is always in sight
   useEffect(() => { document.querySelector('.tabs [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' }) }, [])
-  return tab === 'texts' ? <Texts stored={s.texts} langs={s.brand.langs} /> : tab === 'form' ? <FormTab stored={s.form} room={s.room} /> : tab === 'mail' ? <Mail notify={s.notify} smtp={s.smtp} env={env} ready={ready} /> : tab === 'access' ? <Access /> : <Brand stored={s.brand} />
+  return tab === 'texts' ? <Texts stored={s.texts} langs={s.brand.langs} /> : tab === 'form' ? <FormTab stored={s.form} room={s.room} /> : tab === 'mail' ? <Mail notify={s.notify} smtp={s.smtp} env={env} ready={ready} /> : tab === 'access' ? <Access sso={sso} /> : <Brand stored={s.brand} />
 }

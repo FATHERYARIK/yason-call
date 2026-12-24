@@ -70,6 +70,11 @@ CREATE INDEX calls_box ON calls(box, createdAt);
 -- the host has ended the call for everyone: guests cannot open the room again
 ALTER TABLE calls ADD COLUMN ended INTEGER NOT NULL DEFAULT 0;
 CREATE INDEX log_at ON log(at);
+`, `
+-- a session begun by the shared sign-in: the other site's session it came from, and when that one runs out
+ALTER TABLE sessions ADD COLUMN sso TEXT;
+ALTER TABLE sessions ADD COLUMN until INTEGER;
+CREATE INDEX sessions_sso ON sessions(sso) WHERE sso IS NOT NULL;
 `]
 
 type Store = { db: DatabaseSync; cache: Map<string, StatementSync>; depth: number; writes: number }

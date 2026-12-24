@@ -9,6 +9,12 @@ import { adminDict } from '@/locales/admin'
 
 export const useA = () => adminDict[useLang()]
 
+/** With the shared sign-in the way out leads through the other site, which ends its own session too. */
+export async function signOut(everywhere = false) {
+  const r = await post<{ to: string }>('/api/auth', { action: 'logout', everywhere })
+  location.href = r.ok ? r.data.to : '/login'
+}
+
 /** An action of the owner: sends it, says how it went, asks the server for the fresh page. */
 export function useAct() {
   const d = useT(), router = useRouter(), [busy, setBusy] = useState(''), [, start] = useTransition()

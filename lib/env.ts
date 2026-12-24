@@ -21,6 +21,14 @@ export const LIVEKIT = {
 }
 export const livekitReady = () => !!(LIVEKIT.key && LIVEKIT.secret)
 
+/** The owner's other site, whose sign-in counts here too (lib/sso.ts). Without SSO_URL there is only the password. */
+export const SSO = { url: process.env.SSO_URL || '', secret: process.env.SSO_SECRET || '', name: '' }
+if (SSO.url && process.env.NEXT_PHASE !== 'phase-production-build') {
+  if (!URL.canParse(SSO.url) || (HTTPS && !SSO.url.startsWith('https://'))) throw new Error('SSO_URL must be a full https:// address')
+  if (SSO.secret.length < 32) throw new Error('SSO_SECRET must be at least 32 characters')
+  SSO.name = process.env.SSO_NAME || new URL(SSO.url).hostname
+}
+
 /**
  * The secret that signs guests' links and seals the SMTP password. From APP_SECRET, or made once and kept in the
  * data folder, so a first start needs no setup. Changing it breaks the links in letters already sent.
