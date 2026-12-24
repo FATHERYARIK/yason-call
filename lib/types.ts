@@ -1,0 +1,68 @@
+import type { Lang } from './time'
+import type { Weekly, Window } from './slots'
+
+/** Shared by the server and the browser: nothing secret, no server imports. */
+export const LANGS: Lang[] = ['en', 'ru']
+export type ThemeChoice = 'auto' | 'light' | 'dark'
+export type Need = 'required' | 'optional' | 'off'
+export const CHANNELS = ['telegram', 'whatsapp', 'max', 'phone', 'email'] as const
+export type Channel = (typeof CHANNELS)[number]
+
+export type Settings = {
+  brand: {
+    name: string
+    accent: string
+    theme: ThemeChoice
+    /** languages the public pages come in; the first is the default and the admin's own */
+    langs: Lang[]
+    /** the site the logo leads to */
+    site: string
+    /** files in data/files; logoDark is for the dark theme and may be empty */
+    logo: string; logoDark: string; photo: string
+  }
+  texts: Record<Lang, { host: string; role: string; title: string; intro: string }>
+  schedule: {
+    /** the page takes bookings */
+    open: boolean
+    tz: string; weekly: Weekly
+    durations: number[]
+    step: number; buffer: number; notice: number; horizon: number; perDay: number
+    confirm: 'auto' | 'manual'
+  }
+  form: { phone: Need; channel: Need; comment: Need; channels: Channel[]; consent: boolean; privacyUrl: string }
+  notify: { email: string; guestDay: boolean; guestHour: boolean; hostMinutes: number }
+  room: { maxPeople: number }
+  /** sites that may show the widget; empty = any */
+  widget: { sites: string[] }
+  smtp: { host: string; port: number; secure: boolean; user: string; pass: string; from: string }
+}
+export type Section = keyof Settings
+
+export type CallStatus = 'pending' | 'confirmed' | 'proposed' | 'cancelled' | 'done' | 'noshow'
+export type CallRow = {
+  id: number; code: string; reqId: string | null; kind: 'booking' | 'instant'; status: CallStatus
+  startsAt: number; endsAt: number; proposedAt: number | null; proposedNote: string | null
+  title: string | null; name: string; email: string; phone: string; channel: Channel | ''; handle: string; comment: string
+  lang: Lang; tz: string; note: string; cancelledBy: 'guest' | 'host' | 'system' | null; cancelReason: string | null
+  seq: number; agreedAt: number; metAt: number | null; locked: number; seen: number; consentAt: number | null; createdAt: number
+}
+export type LogRow = { id: number; callId: number; at: number; actor: 'guest' | 'host' | 'system'; type: string; data: string | null }
+export type DayRow = { date: string; windows: Window[] }
+
+export const LIMITS = { name: 80, email: 254, phone: 32, handle: 80, comment: 2000, reason: 600, title: 120 }
+
+export type BookingInput = {
+  reqId: string; start: number; duration: number; name: string; email: string; phone: string; channel: string; handle: string
+  comment: string; tz: string; lang: Lang; consent: boolean
+  /** a field people never see: only a form-filling robot fills it */
+  website?: string
+}
+/** errors a page can explain: the words are in locales/, errors.<code> */
+export type ErrorCode =
+  | 'taken' | 'closed' | 'invalid' | 'name' | 'email' | 'phone' | 'channel' | 'comment' | 'consent' | 'time' | 'many' | 'notFound' | 'state' | 'early' | 'over'
+  | 'locked' | 'removed' | 'full' | 'video' | 'server' | 'auth' | 'login' | 'setup' | 'password' | 'file' | 'smtp' | 'past' | 'overlap' | 'offline'
+export type Result<T = undefined> = { ok: true; data: T } | { ok: false; error: ErrorCode; detail?: string }
+
+export const EARLY_MIN = 15       // guests are let into the room this long before the start
+export const LATE_MIN = 120       // and this long after the end
+export const INSTANT_HOURS = 12   // an instant room stays open for this long

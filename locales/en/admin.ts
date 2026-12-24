@@ -1,0 +1,50 @@
+import type { CallStatus } from '@/lib/types'
+
+/** The owner's pages. */
+const en = {
+  nav: { calls: 'Calls', schedule: 'Schedule', history: 'History', widget: 'Widget', settings: 'Settings', page: 'Booking page', out: 'Sign out' },
+  save: 'Save', saved: 'Saved', saving: 'Saving', unsaved: 'You have unsaved changes', undo: 'Undo', cancel: 'Cancel', edit: 'Edit', del: 'Delete', add: 'Add', open: 'Open', any: 'Any', search: 'Search', on: 'On', off: 'Off',
+  status: { pending: 'Needs your answer', confirmed: 'Confirmed', proposed: 'Waiting for the guest', cancelled: 'Cancelled', done: 'Took place', noshow: 'Did not take place' } as Record<CallStatus, string>,
+  login: { title: 'Sign in', email: 'Email', password: 'Password', submit: 'Sign in' },
+  setup: { title: 'Welcome', text: 'Create the owner’s account. The setup code is in the server’s log, or in SETUP_CODE if you have set it.', code: 'Setup code', email: 'Your email', emailHint: 'You sign in with it, and letters about new bookings come here', password: 'Password', passwordHint: 'At least 10 characters', submit: 'Create the account' },
+  start: {
+    title: 'Before the first booking', text: 'A few steps, and the page is ready for guests.',
+    brand: 'Name, logo and colour', schedule: 'Your hours', mail: 'Mail for letters to guests', video: 'Video server', videoText: 'Set LIVEKIT_API_KEY and LIVEKIT_API_SECRET on the server', open: 'Open the booking', do: 'Set up',
+  },
+  calls: {
+    create: 'New call', live: 'Now', answer: 'Need your answer', waiting: 'Waiting for the guest', next: 'Coming up', today: 'Today', tomorrow: 'Tomorrow', none: 'No calls ahead', noneText: 'New bookings appear here. You can also plan a call yourself or open a room right away.',
+    join: 'Join', confirm: 'Confirm', other: 'Offer another time', decline: 'Decline', people: (n: number) => `${n} in the room`, fresh: 'New', offered: 'Offered', closed: 'Booking is closed: guests see no times.', openIt: 'Open',
+    mailOff: 'Mail is not set up: guests do not get letters.', videoOff: 'The video server does not answer.',
+  },
+  card: {
+    back: 'All calls', when: 'When', guest: 'Guest', topic: 'Topic', links: 'Links', room: 'Room', roomHint: 'Send it to anyone who should join', manage: 'Guest’s page', manageHint: 'Lets the guest move or cancel the call', guestTime: (s: string) => `For the guest: ${s}`,
+    move: 'Move', cancelCall: 'Cancel the call', cancelTitle: 'Cancel the call?', cancelText: 'The guest gets a letter.', cancelPlain: 'The time becomes free again.', reason: 'Reason for the guest', notes: 'Notes', notesHint: 'Only you see them', noteSaved: 'Notes saved',
+    how: 'How did it go?', markDone: 'It took place', markNo: 'It did not', log: 'What happened', visits: 'In the room', visit: (n: number) => `Session ${n}`, inside: 'in the room now', mails: 'Letters', mailSent: 'Sent', mailWait: 'Waiting', mailFail: 'Not delivered', resend: 'Send again', resent: 'The letter is on its way',
+    del: 'Delete for good', delTitle: 'Delete this call?', delText: 'The booking, its notes, history and letters are removed for good. This cannot be undone.', deleted: 'Deleted', confirmed: 'Confirmed, the guest gets a letter', cancelled: 'Cancelled', moved: 'Moved', offered: 'Offer sent',
+  },
+  log: { booked: 'Guest booked the call', confirmed: 'You confirmed', proposed: 'You offered another time', accepted: 'Guest accepted the new time', moved: 'You moved the call', movedByGuest: 'Guest moved the call', cancelled: 'You cancelled the call', cancelledByGuest: 'Guest cancelled the call', expired: 'No agreement in time', opened: 'You opened a room', planned: 'You planned the call', ended: 'You ended the call for everyone', done: 'Marked as held', noshow: 'Marked as not held' } as Record<string, string>,
+  mail: { gReceived: 'Request received', gConfirmed: 'Confirmation', gMoved: 'New time', gProposed: 'Offer of another time', gNudge: 'Reminder to answer', gCancelled: 'Cancellation', gExpired: 'No agreement', gDay: 'Reminder a day before', gHour: 'Reminder an hour before', hNew: 'New booking', hPending: 'New request', hAccepted: 'Guest accepted', hMoved: 'Guest moved the call', hCancelled: 'Guest cancelled', hExpired: 'No agreement', hWaiting: 'Guest is waiting', hSoon: 'Starts soon' } as Record<string, string>,
+  offer: { title: 'Another time', free: 'From your free hours', any: 'Any time', ask: 'Ask the guest first', askHint: 'They get a letter and accept the time or pick their own', now: 'Move at once', nowHint: 'When you have already agreed on it', message: 'Message to the guest', send: 'Send the offer', move: 'Move the call', overlap: 'You already have a call at this time.', anyway: 'Do it anyway', date: 'Date', time: 'Time' },
+  create: { title: 'New call', now: 'Right now', later: 'At a set time', topic: 'Name of the call', topicHint: 'Everyone in the room sees it', guest: 'Guest', name: 'Name', email: 'Email', emailHint: 'An invitation goes here', phone: 'Phone', length: 'Length', comment: 'Note', lang: 'Language of the letter', open: 'Open a room', plan: 'Plan the call', ready: 'The room is open', readyText: 'Send the link to those you want to see. The room is open for 12 hours.', planned: 'The call is planned' },
+  schedule: {
+    open: 'Take bookings', openHint: 'When off, the page says the booking is closed. Calls already planned stay.', tz: 'Your time zone', tzHint: 'All hours below are in it. Guests see their own time.', week: 'Weekly hours', dayOff: 'Day off', addWindow: 'Add hours', removeWindow: 'Remove the hours', copy: 'Copy to weekdays', from: 'From', to: 'To',
+    dates: 'Special dates', datesHint: 'Holidays and days with other hours', addDate: 'Add a date', dateTitle: 'Hours on a date', dateOff: 'Day off', dateOwn: 'Own hours', noDates: 'None yet: the weekly hours apply', rules: 'Rules', durations: 'Length of a call', durationsHint: 'Several: the guest chooses', step: 'Start times every', buffer: 'Free time around a call', notice: 'Book no later than', noticeH: (n: number) => (n === 0 ? 'Any time' : n < 24 ? `${n} h ahead` : `${n / 24} ${n === 24 ? 'day' : 'days'} ahead`), horizon: 'Open ahead for', horizonD: (n: number) => `${n} days`, perDay: 'Calls a day at most', noLimit: 'No limit', none: 'None',
+    confirm: 'New bookings', auto: 'Confirmed at once', autoHint: 'The guest gets the link right away', manual: 'I confirm each one', manualHint: 'The time is held until you answer', free: (n: number) => `${n} free ${n === 1 ? 'time' : 'times'} for guests`, freeNone: 'Guests see no free time now', bad: 'The end must be later than the start',
+  },
+  history: { search: 'Name, email, phone or topic', all: 'All', none: 'Nothing here yet', noneFound: 'Nothing found', noneText: 'Calls that took place or were cancelled are kept here.', talked: 'Talked', more: 'Older', newer: 'Newer', total: (n: number) => `${n} ${n === 1 ? 'call' : 'calls'}` },
+  widget: {
+    text: 'Put the booking on your own site. Changes in the settings appear in it by themselves.', inline: 'In the page', popup: 'Button with a window', frame: 'Plain frame', frameHint: 'For site builders that do not allow scripts. The height is set by hand.', theme: 'Theme', lang: 'Language', auto: 'As the visitor has it', code: 'Code', codeHint: 'Paste it where the widget should be.', preview: 'Preview', button: 'Book a call',
+    link: 'Direct link', linkHint: 'For a messenger, a bio or a mail signature', sites: 'Sites that may show the widget', sitesHint: 'One a line, for example https://example.com. Empty: any site.', previewClosed: 'The booking is closed, so the preview has no times.',
+  },
+  settings: {
+    brand: 'Look', texts: 'Texts', form: 'Form', mail: 'Mail', access: 'Access',
+    name: 'Name', nameHint: 'In the header, letters and the page title', site: 'Your site', siteHint: 'The logo leads there', logo: 'Logo', logoDark: 'Logo for the dark theme', logoDarkHint: 'If the first one is lost on a dark background', photo: 'Your photo', upload: 'Upload', replace: 'Replace', remove: 'Remove', fileHint: 'SVG, PNG, WebP or JPEG, up to 6 MB', accent: 'Accent colour', theme: 'Theme by default', langs: 'Languages of the pages', langsHint: 'The first one is the main one', main: 'main',
+    host: 'Your name', role: 'Who you are', roleHint: 'For example: designer, Example Studio', title: 'Heading', intro: 'A few words for guests',
+    need: { required: 'Required', optional: 'Optional', off: 'Off' }, phone: 'Phone', channel: 'Way to get in touch', comment: 'Topic', channels: 'Which ways to offer', consent: 'Consent to personal data processing', consentHint: 'A tick box the guest has to set', privacy: 'Link to your privacy policy', privacyHint: 'Empty: the built-in page is used', people: 'People in a room at most',
+    notify: 'Letters to you', notifyHint: 'New bookings, moves, cancellations', guests: 'Reminders to guests', day: 'A day before', hour: 'An hour before', hostBefore: 'Remind me before a call', min: (n: number) => (n ? `${n} min before` : 'No'),
+    smtp: 'Mail server', smtpText: 'Letters go through your own mailbox or a mail service.', smtpEnv: 'Mail goes through the server set up in SMTP_URL. Fill this in only to use another one.', server: 'Server', port: 'Port', secure: 'TLS from the start', secureHint: 'On for port 465, off for 587', user: 'Login', pass: 'Password', passKept: 'Saved. Enter a new one to change it', repass: 'The server or login has changed: enter the password again', from: 'Send from', fromHint: 'Empty: the login is used', test: 'Send a test letter', testOk: (to: string) => `The letter has been sent to ${to}`, testBad: 'The letter was not sent', testSave: 'Save the settings first',
+    password: 'Change the password', old: 'Current password', fresh: 'New password', changed: 'The password is changed, other devices are signed out', adminLang: 'Language of the admin', sessions: 'Devices', outAll: 'Sign out everywhere', outAllHint: 'On every device, this one included', badOld: 'The current password is wrong',
+  },
+}
+export type AdminDict = typeof en
+export default en

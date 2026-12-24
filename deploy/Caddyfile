@@ -1,0 +1,25 @@
+{$DOMAIN} {
+	encode zstd gzip
+	request_body {
+		max_size 8MB
+	}
+
+	# calls: the browser talks to LiveKit here, sound and picture go past the web server
+	@video path /rtc /rtc/*
+	handle @video {
+		reverse_proxy livekit:7880
+	}
+
+	# only for the service itself
+	@inner path /api/livekit /api/tick
+	handle @inner {
+		respond 404
+	}
+
+	handle {
+		reverse_proxy app:3000 {
+			# limits are counted by this address, so a visitor must not be able to write it
+			header_up X-Real-IP {remote_host}
+		}
+	}
+}

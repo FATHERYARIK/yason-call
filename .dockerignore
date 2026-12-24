@@ -1,0 +1,12 @@
+.git
+.github
+.next
+node_modules
+data
+docs
+deploy
+tests
+.env*
+livekit.yaml
+*.log
+*.md

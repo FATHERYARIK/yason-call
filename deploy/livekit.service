@@ -1,0 +1,36 @@
+# /etc/systemd/system/livekit.service
+# The user is made with: useradd --system --shell /usr/sbin/nologin livekit
+# The config: install -D -o root -g livekit -m 640 livekit.yaml /etc/livekit/livekit.yaml
+[Unit]
+Description=LiveKit, video for Yason Call
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=livekit
+Group=livekit
+ExecStart=/usr/local/bin/livekit-server --config /etc/livekit/livekit.yaml
+Restart=always
+RestartSec=3
+LimitNOFILE=65536
+# Calls can never take the whole server: 200% is two processor cores
+CPUQuota=200%
+MemoryMax=1G
+TasksMax=500
+
+NoNewPrivileges=true
+CapabilityBoundingSet=
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+MemoryDenyWriteExecute=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,32 @@
+# /etc/systemd/system/yason-call.service
+# The code is in /opt/yason-call, the user is made with: useradd --system --shell /usr/sbin/nologin yason-call
+[Unit]
+Description=Yason Call, booking page and calls
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=yason-call
+Group=yason-call
+WorkingDirectory=/opt/yason-call
+ExecStart=/usr/bin/node scripts/start.mjs
+Restart=always
+RestartSec=3
+UMask=0077
+MemoryMax=768M
+TasksMax=200
+
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ReadWritePaths=/opt/yason-call/data
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+
+[Install]
+WantedBy=multi-user.target

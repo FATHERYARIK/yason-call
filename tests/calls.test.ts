@@ -1,0 +1,203 @@
+import test, { beforeEach } from 'node:test'
+import assert from 'node:assert/strict'
+process.env.APP_SECRET = 'x'.repeat(40)
+process.env.APP_URL = 'https://call.example.com'
+process.env.MAIL_FROM = 'host@example.com' // and no SMTP server: letters stay in the queue, where the tests read them
+
+const { useMemoryDb, all, one, run, update, insert } = await import('../lib/db')
+const calls = await import('../lib/calls')
+const { putSection, putDay, getSettings } = await import('../lib/settings')
+const { manageKey, readManageKey, newCode, guestIdentity, seal, unseal } = await import('../lib/keys')
+const { plan, finish } = await import('../lib/worker')
+const { onEvent, doorState } = await import('../lib/visits')
+const { ics } = await import('../lib/ics')
+import type { BookingInput, CallRow, ErrorCode } from '../lib/types'
+
+const H = 36e5, M = 6e4, DAY = 864e5
+const ALWAYS = Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((d) => [d, [['00:00', '24:00']]]))
+const form = (o: Partial<BookingInput> = {}): BookingInput => ({
+  reqId: crypto.randomUUID(), start: calls.free(getSettings(), 30)[0], duration: 30, name: 'Анна Петрова', email: 'anna@example.com', phone: '+7 900 123-45-67', channel: 'telegram', handle: 'anna_p',
+  comment: 'Нужен сайт', tz: 'Europe/Moscow', lang: 'ru', consent: true, ...o,
+})
+const code = (want: ErrorCode, fn: () => unknown) => assert.throws(fn, (e: { code?: string }) => e.code === want || (console.error('got', e), false))
+const mails = (id: number) => all<{ kind: string; subject: string; html: string; body: string; ics: string | null; icsMethod: string | null; recipient: string }>('SELECT * FROM mails WHERE callId = ? ORDER BY id', [id])
+const kinds = (id: number) => mails(id).map((m) => m.kind)
+const get = (id: number) => calls.callById(id)!
+
+beforeEach(() => {
+  useMemoryDb()
+  putSection('schedule', { open: true, tz: 'Europe/Chisinau', weekly: ALWAYS, buffer: 0, notice: 0 })
+  putSection('notify', { email: 'host@example.com' })
+  putSection('texts', { ru: { host: 'Ярослав' }, en: { host: 'Yaroslav' } })
+})
+
+test('a booking: row, two letters, an invitation', () => {
+  const c = calls.book(form())
+  assert.equal(c.status, 'confirmed'); assert.equal(c.phone, '+79001234567'); assert.equal(c.handle, '@anna_p')
+  assert.deepEqual(kinds(c.id), ['gConfirmed', 'hNew'])
+  const [g, h] = mails(c.id)
+  assert.equal(g.recipient, 'anna@example.com'); assert.equal(g.icsMethod, 'REQUEST'); assert.match(g.subject, /Звонок подтверждён/)
+  assert.ok(g.body.includes(`https://call.example.com/r/${c.code}`) && g.body.includes(manageKey(c.code)))
+  assert.ok(!g.body.includes('Нужен сайт'), 'what the visitor typed is not mailed to the address they typed')
+  assert.ok(h.body.includes('Нужен сайт') && !h.body.includes(manageKey(c.code)))
+})
+
+test('one time, one booking', () => {
+  const start = calls.free(getSettings(), 30)[4]
+  calls.book(form({ start }))
+  code('taken', () => calls.book(form({ start, email: 'b@example.com' })))
+  code('taken', () => calls.book(form({ start: start + 7 * M, email: 'b@example.com' })))
+  assert.ok(!calls.free(getSettings(), 30).includes(start))
+})
+
+test('a repeated submit returns the same booking', () => {
+  const f = form(), a = calls.book(f), b = calls.book(f)
+  assert.equal(a.id, b.id); assert.equal(mails(a.id).length, 2)
+  code('invalid', () => calls.book({ ...f, email: 'other@example.com' })) // a guessed id shows nobody else's booking
+})
+
+test('what is not accepted', () => {
+  const bad: [Partial<BookingInput>, ErrorCode][] = [
+    [{ name: '' }, 'name'], [{ name: 'Win at http://spam.ru' }, 'name'], [{ name: 'casino.com' }, 'name'], [{ name: '12345' }, 'name'], [{ name: 'я'.repeat(81) }, 'name'],
+    [{ email: 'no' }, 'email'], [{ email: 'a@b.ru\nBcc: x@y.ru' }, 'email'], [{ email: 'a b@c.ru' }, 'email'], [{ phone: '' }, 'phone'], [{ phone: '123' }, 'phone'], [{ phone: '+7 900 abc' }, 'phone'],
+    [{ channel: '' }, 'channel'], [{ channel: 'max' }, 'channel'], [{ comment: ' ' }, 'comment'], [{ consent: false }, 'consent'], [{ duration: 45 }, 'time'], [{ start: 1.5 }, 'time'], [{ start: Date.now() - DAY }, 'taken'], [{ reqId: 'short' }, 'invalid'],
+  ]
+  for (const [o, want] of bad) code(want, () => calls.book(form(o)))
+  assert.equal(one<{ n: number }>('SELECT count(*) n FROM calls')!.n, 0)
+  putSection('schedule', { open: false }); code('closed', () => calls.book(form()))
+})
+
+test('phones', () => {
+  assert.equal(calls.cleanPhone('8 (900) 123-45-67'), '+79001234567')
+  assert.equal(calls.cleanPhone('0037369123456'), '+37369123456')
+  assert.equal(calls.cleanPhone('+44 20 7946 0958'), '+442079460958')
+  for (const x of ['', '+', 'tel', '+0 123 456 789', '1'.repeat(16)]) assert.equal(calls.cleanPhone(x), '')
+})
+
+test('optional and hidden fields', () => {
+  putSection('form', { phone: 'off', channel: 'optional', comment: 'off', consent: false })
+  const c = calls.book(form({ phone: '+79001234567', channel: '', comment: 'x', consent: false }))
+  assert.deepEqual([c.phone, c.channel, c.comment, c.consentAt], ['', '', '', null])
+})
+
+test('one address cannot flood the calendar', () => {
+  for (let i = 0; i < 3; i++) calls.book(form())
+  code('many', () => calls.book(form()))
+  calls.book(form({ email: 'other@example.com' }))
+})
+
+test('confirmation by hand', () => {
+  putSection('schedule', { confirm: 'manual' })
+  const c = calls.book(form())
+  assert.equal(c.status, 'pending'); assert.deepEqual(kinds(c.id), ['gReceived', 'hPending']); assert.equal(doorState(c, c.startsAt), 'state')
+  assert.equal(calls.confirm(c.id).status, 'confirmed')
+  assert.equal(kinds(c.id).at(-1), 'gConfirmed')
+  code('state', () => calls.confirm(c.id))
+})
+
+test('the host offers another time, the guest agrees', () => {
+  const c = calls.book(form()), at = c.startsAt + 5 * H
+  const p = calls.offer(c.id, at, 'Встреча', true)
+  assert.deepEqual([p.status, p.startsAt, p.proposedAt], ['proposed', c.startsAt, at])
+  const free = calls.free(getSettings(), 30)
+  assert.ok(!free.includes(at) && !free.includes(c.startsAt), 'both times are held until the answer')
+  assert.ok(mails(c.id).at(-1)!.body.includes('Встреча'))
+  const a = calls.accept(c.id)
+  assert.deepEqual([a.status, a.startsAt, a.endsAt, a.proposedAt], ['confirmed', at, at + 30 * M, null])
+  assert.ok(calls.free(getSettings(), 30).includes(c.startsAt), 'the first time is free again')
+  assert.deepEqual(kinds(c.id).slice(-2), ['gConfirmed', 'hAccepted'])
+  code('state', () => calls.accept(c.id))
+})
+
+test('two offers in a row are two letters; an agreed move needs no answer', () => {
+  const c = calls.book(form())
+  calls.offer(c.id, c.startsAt + H, '', true); run('UPDATE mails SET key = key || \'-\'') // the same millisecond in a test
+  calls.offer(c.id, c.startsAt + 2 * H, '', true)
+  assert.equal(kinds(c.id).filter((k) => k === 'gProposed').length, 2)
+  const m = calls.offer(c.id, c.startsAt + 3 * H, 'Как договорились', false)
+  assert.deepEqual([m.status, m.startsAt, kinds(c.id).at(-1)], ['confirmed', c.startsAt + 3 * H, 'gMoved'])
+  code('past', () => calls.offer(c.id, Date.now() - H, '', true))
+})
+
+test('the guest moves and cancels', () => {
+  const c = calls.book(form()), other = calls.book(form({ email: 'b@example.com' }))
+  code('taken', () => calls.guestMove(c.id, other.startsAt))
+  const at = calls.free(getSettings(), 30, { except: c.id })[6]
+  const m = calls.guestMove(c.id, at)
+  assert.deepEqual([m.startsAt, m.seq, kinds(c.id).slice(-2)], [at, c.seq + 1, ['gMoved', 'hMoved']])
+  const x = calls.cancel(c.id, 'guest', 'Планы изменились')
+  assert.equal(x.status, 'cancelled'); assert.equal(mails(c.id).at(-2)!.icsMethod, 'CANCEL'); assert.ok(mails(c.id).at(-1)!.body.includes('Планы изменились'))
+  assert.ok(calls.free(getSettings(), 30).includes(at))
+  code('state', () => calls.cancel(c.id, 'guest', '')); code('state', () => calls.guestMove(c.id, at))
+  code('notFound', () => calls.cancel(999, 'guest', ''))
+})
+
+test('reminders: once each, none right after booking', () => {
+  const now = Date.now(), c = calls.book(form({ start: calls.free(getSettings(), 30, { from: now + 40 * H })[0] })), at = c.startsAt
+  plan(at - 30 * H); assert.equal(kinds(c.id).length, 2)
+  plan(at - 24 * H + M); plan(at - 24 * H + 2 * M)
+  plan(at - H + M); plan(at - H + 2 * M)
+  plan(at - 14 * M); plan(at - 13 * M)
+  assert.deepEqual(kinds(c.id).slice(2), ['gDay', 'gHour', 'hSoon'])
+  const soon = calls.book(form({ email: 'b@example.com', start: calls.free(getSettings(), 30)[0] }))
+  plan(soon.startsAt - 20 * M); assert.deepEqual(kinds(soon.id), ['gConfirmed', 'hNew'])
+})
+
+test('no answer: a nudge, then the booking closes', () => {
+  const c = calls.book(form()), at = c.startsAt + 3 * DAY
+  calls.offer(c.id, at, '', true)
+  plan(Date.now() + 25 * H); plan(Date.now() + 26 * H)
+  assert.equal(kinds(c.id).filter((k) => k === 'gNudge').length, 1)
+  plan(at + 1)
+  assert.deepEqual([get(c.id).status, get(c.id).cancelledBy, kinds(c.id).slice(-2)], ['cancelled', 'system', ['gExpired', 'hExpired']])
+})
+
+test('visits: who came, and what became of the call', () => {
+  const ev = (event: string, room: CallRow, sid: string, identity?: string, person?: string, at = Date.now()) =>
+    onEvent({ event, createdAt: BigInt(Math.floor(at / 1000)), room: { sid, name: room.code }, participant: identity ? { sid: person, identity, name: identity } : undefined } as never)
+  const c = calls.book(form()), none = calls.book(form({ email: 'b@example.com' }))
+  ev('room_started', c, 'RM1'); ev('participant_joined', c, 'RM1', 'g-1', 'PA1'); ev('participant_joined', c, 'RM1', 'g-1', 'PA1')
+  assert.equal(kinds(c.id).filter((k) => k === 'hWaiting').length, 1); assert.equal(get(c.id).metAt, null)
+  ev('participant_joined', c, 'RM1', 'host', 'PA2'); assert.ok(get(c.id).metAt)
+  finish(c.endsAt + H); assert.equal(get(c.id).status, 'confirmed', 'not over while people are talking')
+  ev('room_finished', c, 'RM1'); ev('room_finished', c, 'RM1')
+  assert.equal(one<{ n: number }>('SELECT count(*) n FROM people WHERE leftAt IS NULL')!.n, 0)
+  finish(Math.max(c.endsAt, none.endsAt) + H)
+  assert.deepEqual([get(c.id).status, get(none.id).status], ['done', 'noshow'])
+  onEvent({ event: 'room_started', room: { sid: 'RMx', name: 'unknown' } } as never)
+})
+
+test('the door', () => {
+  const c = calls.book(form()), s = c.startsAt
+  assert.deepEqual([doorState(c, s - H), doorState(c, s - 14 * M), doorState(c, c.endsAt + H), doorState(c, c.endsAt + 3 * H)], ['early', 'open', 'open', 'over'])
+  const i = calls.create({ title: 'Срочно', name: '', email: '', phone: '', start: null, duration: 30, lang: 'ru', comment: '', tz: '' })
+  assert.deepEqual([i.kind, doorState(i), doorState(i, Date.now() + 13 * H), mails(i.id).length], ['instant', 'open', 'over', 0])
+  assert.ok(calls.free(getSettings(), 30).length > 0)
+})
+
+test('keys', () => {
+  const a = newCode(), k = manageKey(a)
+  assert.match(a, /^[a-z0-9]{14}$/); assert.equal(readManageKey(k), a)
+  for (const bad of [a, `${a}.`, `${newCode()}.${k.split('.')[1]}`, k.slice(0, -1), k + 'x', `${k}.x`, null, {}, '../..']) assert.equal(readManageKey(bad), null)
+  assert.notEqual(guestIdentity(a, 'one'), guestIdentity(a, 'two'))
+  const sealed = seal('пароль', 'smtp.a:465:me')
+  assert.equal(unseal(sealed, 'smtp.a:465:me'), 'пароль'); assert.equal(unseal(sealed, 'smtp.evil:465:me'), null)
+})
+
+test('settings keep their old value when a field is broken', () => {
+  const s = putSection('brand', { name: 'Студия', accent: 'red;}', logo: '../../etc/passwd', site: 'javascript:alert(1)', langs: ['xx'] })
+  assert.deepEqual([s.name, s.accent, s.logo, s.site, s.langs], ['Студия', '#4268ba', '', '', ['en', 'ru']])
+  assert.deepEqual(putSection('widget', { sites: ['example.com/page', 'https://a.ru', 'x y', "https://b.ru; script-src *"] }).sites, ['https://example.com', 'https://a.ru'])
+  putDay('2026-13-45', []); assert.equal(one<{ n: number }>('SELECT count(*) n FROM days')!.n, 0)
+})
+
+test('calendar file: long and special lines', () => {
+  const t = ics({ method: 'REQUEST', uid: 'u', seq: 2, start: 0, end: 18e5, stamp: 0, title: 'Звонок; с, запятой ' + 'ы'.repeat(80), text: 'a\nb', url: 'https://x.y/r/1', organizer: { name: 'A "B"', email: 'a@b.c' } })
+  assert.ok(t.split('\r\n').every((l) => Buffer.byteLength(l) <= 75)); assert.ok(t.includes('DESCRIPTION:a\\nb') && t.includes('Звонок\\; с\\, запятой') && t.includes('SEQUENCE:2'))
+})
+
+test('deleting a call deletes everything about the person', () => {
+  const c = calls.book(form()); calls.remove(c.id)
+  for (const t of ['calls', 'log', 'mails', 'visits', 'people']) assert.equal(one<{ n: number }>(`SELECT count(*) n FROM ${t}`)!.n, 0)
+  void insert; void update
+})

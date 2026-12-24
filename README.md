@@ -1,0 +1,158 @@
+# Yason Call
+
+[Русская версия](README.ru.md)
+
+A booking page and video calls on your own server. People pick a free time, you get a letter, and at the agreed hour both sides open a link and talk in the browser. No accounts for guests, nothing to install, no third-party service in the middle.
+
+![Booking page](docs/booking-light.png)
+
+## What it does
+
+**Booking**
+- Your weekly hours with several windows a day, days off and dates with their own hours
+- Length of the call, breaks around it, minimum notice, how far ahead booking is open, calls per day
+- Guests see the times in their own time zone; clock changes are handled
+- Name, email, phone, way of contact and topic; each field can be required, optional or off
+- Bookings are confirmed at once, or you confirm each one
+
+**Changing plans**
+- You offer another time, the guest accepts it or picks their own
+- The guest moves or cancels the call by the link in the letter
+- Letters with a calendar invitation for every step, reminders a day and an hour before
+
+**Calls**
+- Video, sound, screen sharing and chat in the browser, on a computer and on a phone
+- A check of the camera and the microphone before entering
+- The host can close the room, remove a person, end the call for everyone
+- An instant room by a link, without a booking
+- History: who came, when, how long you talked, your notes
+
+**Yours**
+- Logo for the light and the dark theme, photo, accent color, texts, all set in the admin
+- Light and dark theme, English and Russian
+- A widget for any website: in the page, in a window, or as a plain iframe
+
+| Dark theme | Call | Admin |
+| --- | --- | --- |
+| ![Dark theme](docs/booking-dark.png) | ![Call](docs/call.png) | ![Admin](docs/admin.png) |
+
+## Install with Docker
+
+You need a Linux server with a public IP address, Docker, and a domain pointed at the server.
+
+1. Get the code and make the settings. The command writes `.env` and `livekit.yaml` with new random keys and prints a setup code.
+
+   ```sh
+   git clone https://github.com/FATHERYARIK/yason-call.git
+   cd yason-call
+   docker run --rm -v "$PWD":/app -w /app -u "$(id -u):$(id -g)" node:22-slim node scripts/init.mjs https://call.example.com
+   ```
+
+2. Open the ports: `80/tcp`, `443/tcp`, `7881/tcp` and `7882/udp`.
+
+3. Start it. The certificate is issued by itself.
+
+   ```sh
+   docker compose up -d --build
+   ```
+
+4. Open `https://call.example.com/setup`, enter the setup code and create your account. The admin shows what is left: name and logo, schedule, mail.
+
+## Install without Docker
+
+You need Node.js 22.13 or newer, nginx (or another web server with HTTPS) and the [LiveKit server](https://github.com/livekit/livekit/releases) binary.
+
+```sh
+git clone https://github.com/FATHERYARIK/yason-call.git /opt/yason-call
+cd /opt/yason-call
+npm ci
+npm run build
+node scripts/init.mjs https://call.example.com --plain
+npm start
+```
+
+Ready examples are in [deploy](deploy): [nginx](deploy/nginx.conf), systemd units for [the service](deploy/yason-call.service) and for [LiveKit](deploy/livekit.service). Both units limit memory, and LiveKit is also limited in processor time, so calls cannot take over a server that runs other sites.
+
+If you write the web server config yourself:
+- pass `/rtc` with WebSocket support to LiveKit on port 7880 and everything else to the service on port 3000;
+- always set `X-Real-IP` to the visitor's address: limits on attempts are counted by it;
+- do not open ports 3000 and 7880 to the outside.
+
+## Widget
+
+The admin has a page with ready code. In short:
+
+```html
+<!-- in the page -->
+<div data-yason-call="inline"></div>
+
+<!-- in a window -->
+<a href="https://call.example.com" data-yason-call="popup">Book a call</a>
+
+<script src="https://call.example.com/embed.js" async></script>
+```
+
+| Attribute | Meaning |
+| --- | --- |
+| `data-theme` | `light` or `dark`; without it, as on the visitor's device |
+| `data-lang` | `en` or `ru`; without it, the visitor's language |
+| `data-duration` | length of the call in minutes, chosen in advance |
+| `data-name`, `data-email`, `data-comment` | fill in the form |
+
+The height follows the content. After a booking the element gets a `yason-call:booked` event:
+
+```js
+document.addEventListener('yason-call:booked', () => { /* your analytics */ })
+```
+
+To open the window from your own code: `yasonCall.open({ theme: 'dark', lang: 'en' })`.
+
+Where scripts are not allowed, use a plain frame: `<iframe src="https://call.example.com/embed" style="width:100%;height:760px;border:0"></iframe>`. In the admin you can list the sites that may show the widget.
+
+## Mail
+
+Any SMTP server: your mailbox at a mail provider or a mail service. Set it up in the admin under Settings, Mail, or with `SMTP_URL` and `MAIL_FROM` in `.env`. There is a button for a test letter. A letter that did not go is tried again; the state of each one is seen in the card of the call.
+
+## Good to know
+
+- **Load.** The video server passes streams on and does not re-encode them, so a call between two people takes little processor time. Traffic is what counts: plan for about 2 to 4 Mbit/s each way per person with video.
+- **Networks.** Sound and picture go through UDP 7882, or TCP 7881 where UDP is closed. An office network that lets out only port 443 will not connect.
+- **Privacy.** Traffic is encrypted on its way to your server (DTLS-SRTP). Calls are not recorded and chat is not kept. It is not end-to-end encryption: the server's owner is trusted.
+- **One host.** The service is made for one person or one shared calendar. There are no teams with separate schedules and no payments.
+- **One process.** The database is SQLite in the data folder. Do not run two copies on the same data.
+
+## Backup and update
+
+All data is in one folder: `./data`, or the `data` volume with Docker. It holds the database, the pictures and `secret.key`, which signs the links in letters already sent. Keep the copy private.
+
+```sh
+# a copy of the data from Docker
+docker compose stop app
+docker run --rm -v yason-call_data:/data -v "$PWD":/out busybox tar czf /out/yason-call-data.tar.gz -C /data .
+docker compose start app
+
+# update
+git pull
+docker compose up -d --build
+```
+
+Without Docker: `git pull && npm ci && npm run build`, then restart the service.
+
+## Development
+
+```sh
+npm ci
+npm run dev        # http://localhost:3000
+npm test
+npm run typecheck
+```
+
+For calls, run LiveKit next to it: `node scripts/init.mjs http://localhost:3000 --plain`, set `LIVEKIT_PUBLIC_URL=ws://127.0.0.1:7880` in `.env`, then `livekit-server --config livekit.yaml`.
+
+Made with Next.js, SQLite from Node.js itself, and [LiveKit](https://github.com/livekit/livekit). Words are in `locales`: to add a language, copy a folder there, translate it, and add it to `locales/*.ts` and to `LANGS` in `lib/types.ts`.
+
+Found a vulnerability? Please read [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE)

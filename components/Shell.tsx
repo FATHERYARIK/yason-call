@@ -1,0 +1,27 @@
+import { LangSwitch, ThemeSwitch } from '@/components/ui'
+import type { BrandView } from '@/lib/page'
+import type { Lang } from '@/lib/time'
+import type { ThemeChoice } from '@/lib/types'
+import { publicDict } from '@/locales/public'
+
+export function Logo({ brand, href }: { brand: BrandView; href?: string }) {
+  const inner = brand.logo || brand.logoDark
+    ? <>{brand.logoDark && brand.logo && <img className="on-dark" src={`/files/${brand.logoDark}`} alt={brand.name} height={36} />}<img className="on-light" src={`/files/${brand.logo || brand.logoDark}`} alt={brand.name} height={36} /></>
+    : brand.name
+  return href ? <a className="brand" href={href}>{inner}</a> : <span className="brand">{inner}</span>
+}
+
+/** A guest's page: the logo, the language and theme switches, the plate, a quiet footer. */
+export function Shell({ brand, lang, theme, children }: { brand: BrandView; lang: Lang; theme: ThemeChoice; children: React.ReactNode }) {
+  const t = publicDict[lang]
+  return (
+    <div className="page">
+      <header className="top">
+        <Logo brand={brand} href={brand.site || '/'} />
+        <div className="top-side"><LangSwitch langs={brand.langs} /><ThemeSwitch theme={theme} /></div>
+      </header>
+      <main>{children}</main>
+      <footer className="bottom"><a href={brand.privacy}>{t.privacy.title}</a></footer>
+    </div>
+  )
+}

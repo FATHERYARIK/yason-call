@@ -1,0 +1,56 @@
+import type { Channel, ErrorCode } from '@/lib/types'
+
+/** Guests' pages. A new language: copy this folder, translate, add it to locales/*.ts and LANGS in lib/types.ts. */
+const en = {
+  langName: 'English',
+  close: 'Close', back: 'Back', copy: 'Copy', copied: 'Copied', retry: 'Try again', loading: 'Loading', optional: 'optional',
+  theme: { label: 'Theme', auto: 'As on the device', light: 'Light', dark: 'Dark' },
+  channel: { telegram: 'Telegram', whatsapp: 'WhatsApp', max: 'MAX', phone: 'Phone', email: 'Email' } as Record<Channel, string>,
+  errors: {
+    taken: 'This time has just been taken. Please pick another one.', closed: 'Booking is closed at the moment.', invalid: 'Something is wrong with the form. Reload the page and try again.',
+    name: 'Please enter your name', email: 'Please check the email address', phone: 'Please enter the number with the country code', channel: 'Pick how to reach you', comment: 'A few words about the topic, please',
+    consent: 'We need your consent to book the call', time: 'Pick a time', many: 'Too many attempts. Please wait a few minutes.', notFound: 'We could not find this page. Check the link in your email.',
+    state: 'The booking has changed in the meantime. Reload the page.', early: 'The room opens 15 minutes before the start.', over: 'This call is over.', locked: 'The host has closed the room to new people.',
+    removed: 'The host has removed you from the call.', full: 'The room is full.', video: 'Video is not available right now. Please contact the host.', server: 'Something went wrong. Please try again.',
+    auth: 'Please sign in again', login: 'Wrong email or password', setup: 'Wrong setup code', password: 'The password must have at least 10 characters', file: 'This file does not fit', smtp: 'The mail server did not answer',
+    past: 'This time has already passed', overlap: 'Another call is planned at this time', offline: 'No connection. Check the internet and try again.',
+  } as Record<ErrorCode, string>,
+  book: {
+    video: 'Video call in the browser', length: 'Length', pickDay: 'Pick a day', prevMonth: 'Previous month', nextMonth: 'Next month', free: (n: number) => `${n} ${n === 1 ? 'time' : 'times'} free`, none: 'no free time',
+    timesFor: 'Free time', noneSoon: 'There is no free time in the coming days', noneText: 'Look in again later: new times appear here as soon as they open.',
+    closedTitle: 'Booking is closed', closedText: 'New times will appear here as soon as they open.',
+    zone: 'Time zone', zoneSearch: 'City or zone', zoneNone: 'Nothing found', now: 'now',
+    details: 'Your details', change: 'Change', name: 'Name', email: 'Email', emailHint: 'The confirmation and the link to the call go here', phone: 'Phone', phoneHint: 'With the country code, for example +44 20 7946 0958',
+    channel: 'How to reach you', handle: 'Telegram username', handleHint: 'If the account is on another number', comment: 'What would you like to discuss?', commentHint: 'Your project, the task, links',
+    consent: ['I agree to the processing of my ', 'personal data', ' for this call'], submit: 'Book the call', submitting: 'Booking',
+  },
+  my: {
+    title: 'Your call', confirmed: 'The call is booked', confirmedText: (email: string) => `We have sent the details and the link to ${email}.`, confirmedPlain: 'See you at the agreed time.',
+    pending: 'Request received', pendingText: 'The host will confirm the time, and you will get an email.', proposed: 'Another time is offered', proposedText: 'The first time does not suit the host. Does this one work for you?',
+    cancelled: 'The call is cancelled', cancelledText: 'You can book another time whenever it suits you.', done: 'The call has taken place', doneText: 'Thank you for the conversation.', noshow: 'The time of this call has passed', noshowText: 'You can book another time.',
+    was: 'Was', offered: 'Offered', message: 'Message from the host', when: 'When', where: 'Where', whereText: 'Video call in the browser', topic: 'Topic', open: 'Join the call', openAt: (t: string) => `The room opens at ${t}`, openHint: 'No app needed: a browser, a microphone and a camera are enough.',
+    calendar: 'Add to calendar', google: 'Google Calendar', file: 'Apple, Outlook and others', accept: 'This time works', move: 'Pick another time', cancel: 'Cancel the call',
+    moveTitle: 'Pick a new time', moveSave: 'Move the call', cancelTitle: 'Cancel the call?', cancelText: 'The time will become free again.', reason: 'Reason', keep: 'Keep the call', again: 'Book another time',
+    moved: 'The call has been moved', accepted: 'The new time is agreed', saving: 'Saving',
+  },
+  room: {
+    notYet: 'This call is not agreed yet', notYetText: 'The room opens here as soon as the host confirms the time.', toCard: 'Open the call card', menu: 'What next?', tooLong: 'The message is too long', you2: 'You are here in another window',
+    join: 'Join', joining: 'Joining', yourName: 'Your name', camera: 'Camera', mic: 'Microphone', speaker: 'Sound output', camOff: 'Camera is off', noCam: 'No camera', noMic: 'No microphone',
+    ready: 'Ready to join?', hostReady: 'You join as the host', check: 'Say something: the bar should move', denied: 'The browser has blocked the camera and the microphone', deniedText: 'Click the icon to the left of the address, allow the camera and the microphone, then reload the page. You can also join without them.',
+    busy: 'The camera or the microphone is used by another app', noDevices: 'No camera or microphone found. You can still join and listen.', enable: 'Allow camera and microphone', enableText: 'The browser will ask for permission. Nobody sees or hears you until you join.',
+    waitHost: (n: string) => `${n || 'The host'} will join soon`, waitHostText: 'You are in the room. Stay on this page.', waitGuest: 'Nobody has joined yet', waitGuestText: 'Send the link if someone else should join.', copyLink: 'Copy the link', you: 'you',
+    micOn: 'Mute', micOff: 'Unmute', camOn: 'Turn the camera off', camOffBtn: 'Turn the camera on', share: 'Share the screen', shareStop: 'Stop sharing', chat: 'Chat', people: 'People', settings: 'Devices', flip: 'Switch camera', leave: 'Leave', leaveOnly: 'Leave the call', endAll: 'End for everyone', full: 'Full screen',
+    sharing: (n: string) => `${n} is sharing the screen`, youShare: 'You are sharing your screen', chatEmpty: 'Messages are seen by everyone in the call and are not kept after it.', message: 'Message', send: 'Send', lock: 'Close the room to new people', remove: 'Remove from the call', removeQ: (n: string) => `Remove ${n} from the call?`,
+    reconnecting: 'Connection lost, reconnecting', weak: 'Weak connection', tapSound: 'Turn the sound on', left: 'You have left the call', ended: 'The call is over', endedText: 'You can close this page.', rejoin: 'Join again', lost: 'The connection was lost', failed: 'Could not connect', failedText: 'Your network may be blocking video calls. Try another network, for example the mobile one.',
+    joined: (n: string) => `${n} joined`, gone: (n: string) => `${n} left`, soon: 'The room is not open yet', soonText: (t: string) => `You can join from ${t}. This page will open by itself.`, startsAt: 'Starts', instant: 'Video call', unsupported: 'This browser does not support video calls. Open the link in a fresh Chrome, Safari, Firefox or Edge.',
+  },
+  privacy: {
+    title: 'Personal data', what: 'What we keep', whatText: 'What you enter in the booking form: name, email, phone, preferred way to reach you and the topic; your language and time zone; the time you joined and left the call.',
+    why: 'Why', whyText: 'To arrange and hold the call: to agree on the time, send confirmations and reminders, and get in touch about it. Nothing is used for mailings or passed to third parties.',
+    video: 'Video and sound', videoText: 'Calls are encrypted on the way and are not recorded. Chat messages disappear with the call.', cookies: 'Cookies', cookiesText: 'Only the ones that remember your language and theme. No analytics, no ads.',
+    del: 'Deletion', delText: 'Write to us and we will delete your data:',
+  },
+  notFound: { title: 'Page not found', text: 'Check the link: it may have been cut in the message.', home: 'To the booking page' },
+}
+export type PublicDict = typeof en
+export default en

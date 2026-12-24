@@ -1,0 +1,110 @@
+import 'server-only'
+import { randomBytes, randomInt, scrypt } from 'node:crypto'
+import { cookies, headers } from 'next/headers'
+import { redirect } from 'next/navigation'
+import { insert, one, run, tx } from './db'
+import { HTTPS } from './env'
+import { same, sha256 } from './keys'
+import { allow, clientIp, forget } from './limits'
+import { EMAIL_RE } from './settings'
+import type { ErrorCode } from './types'
+
+/** One owner. Sessions live in the database (hashed), so signing out really ends them, on one device or on all. */
+const DAYS = 30
+// __Host-: only this exact host can set it; a neighbour subdomain cannot plant a cookie. Plain http cannot carry the prefix.
+export const SESSION_COOKIE = HTTPS ? '__Host-session' : 'session'
+export const MIN_PASSWORD = 10
+
+const kdf = (password: string, salt: string) => new Promise<string>((ok, no) =>
+  scrypt(password.normalize('NFKC'), salt, 64, { N: 32768, r: 8, p: 3, maxmem: 128 * 1024 * 1024 }, (e, k) => (e ? no(e) : ok(k.toString('hex')))))
+export async function hashPassword(password: string) {
+  const salt = randomBytes(16).toString('hex')
+  return `scrypt$${salt}$${await kdf(password, salt)}`
+}
+async function passwordOk(password: string, stored: string) {
+  const [, salt, hash] = stored.split('$')
+  return same(await kdf(password, salt ?? 'x'), hash ?? '')
+}
+
+export type User = { id: number; email: string }
+export const hasUser = () => !!one('SELECT 1 FROM users LIMIT 1')
+
+export async function currentUser(): Promise<User | null> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value
+  if (!token || token.length > 100) return null
+  const id = sha256(token), now = Date.now()
+  const s = one<User & { seenAt: number }>('SELECT u.id, u.email, s.seenAt FROM sessions s JOIN users u ON u.id = s.userId WHERE s.id = ? AND s.expiresAt > ?', [id, now])
+  if (!s) return null
+  if (now - s.seenAt > 36e5) run('UPDATE sessions SET seenAt = ?, expiresAt = ? WHERE id = ?', [now, now + DAYS * 864e5, id])
+  return { id: s.id, email: s.email }
+}
+/** At the top of every admin page. Actions and routes check with currentUser and answer with an error. */
+export async function requireUser(back = '/admin') {
+  const u = await currentUser()
+  if (!u) redirect(hasUser() ? `/login?next=${encodeURIComponent(back)}` : '/setup')
+  return u
+}
+
+async function startSession(userId: number) {
+  const token = randomBytes(32).toString('base64url'), now = Date.now()
+  run('DELETE FROM sessions WHERE expiresAt < ?', [now])
+  insert('sessions', { id: sha256(token), userId, createdAt: now, seenAt: now, expiresAt: now + DAYS * 864e5, agent: ((await headers()).get('user-agent') ?? '').slice(0, 300) })
+  ;(await cookies()).set(SESSION_COOKIE, token, { httpOnly: true, secure: HTTPS, sameSite: 'lax', path: '/', maxAge: DAYS * 86400 })
+}
+export async function endSession(everywhere = false) {
+  const jar = await cookies(), token = jar.get(SESSION_COOKIE)?.value
+  const u = everywhere ? await currentUser() : null
+  if (u) run('DELETE FROM sessions WHERE userId = ?', [u.id])
+  if (token) run('DELETE FROM sessions WHERE id = ?', [sha256(token)])
+  jar.set(SESSION_COOKIE, '', { httpOnly: true, secure: HTTPS, sameSite: 'lax', path: '/', maxAge: 0 })
+}
+
+/** Five wrong tries from one address lock it for a quarter of an hour; five hundred from everywhere close the door for a while. */
+export async function signIn(email: string, password: string): Promise<ErrorCode | null> {
+  const ip = clientIp(await headers()), key = `login:${ip}`
+  if (!allow(key, 5, 15, true) || !allow('login:all', 500, 15, true)) return 'many'
+  const u = one<User & { password: string }>('SELECT id, email, password FROM users WHERE email = ?', [email.trim().toLowerCase().slice(0, 254)])
+  // an unknown address costs the same time as a wrong password
+  const ok = password.length <= 512 && (await passwordOk(password, u?.password ?? 'scrypt$0$0')) && !!u
+  if (!ok) { allow(key, 5, 15); allow('login:all', 500, 15); console.warn(`[login] failed ip=${ip}`); return 'login' }
+  forget(key)
+  await startSession(u!.id)
+  return null
+}
+
+export async function changePassword(user: User, old: string, next: string): Promise<ErrorCode | null> {
+  if (!allow(`password:${user.id}`, 10, 15)) return 'many'
+  const row = one<{ password: string }>('SELECT password FROM users WHERE id = ?', [user.id])
+  if (!row || !(await passwordOk(old.slice(0, 512), row.password))) return 'login'
+  if (next.length < MIN_PASSWORD || next.length > 512) return 'password'
+  const hash = await hashPassword(next)
+  tx(() => { run('UPDATE users SET password = ? WHERE id = ?', [hash, user.id]); run('DELETE FROM sessions WHERE userId = ?', [user.id]) })
+  await startSession(user.id)
+  return null
+}
+
+// ── the first start ──
+// The account is made on the /setup page with a code that only the server's owner can see: SETUP_CODE, or one
+// printed to the log. Otherwise whoever opened a fresh install first would own it.
+const g = globalThis as unknown as { __setup?: string }
+export function setupCode() {
+  if (process.env.SETUP_CODE) return process.env.SETUP_CODE
+  if (!g.__setup) {
+    g.__setup = String(randomInt(0, 1e8)).padStart(8, '0')
+    console.log(`\n  First start: open /setup and enter the code ${g.__setup}\n`)
+  }
+  return g.__setup
+}
+export async function createOwner(code: string, email: string, password: string): Promise<ErrorCode | null> {
+  if (hasUser()) return 'state'
+  if (!allow(`setup:${clientIp(await headers())}`, 10, 15) || !allow('setup:all', 40, 15)) return 'many'
+  if (!same(sha256(code.trim()), sha256(setupCode()))) return 'setup'
+  const mail = email.trim().toLowerCase()
+  if (!EMAIL_RE.test(mail) || mail.length > 254) return 'email'
+  if (password.length < MIN_PASSWORD || password.length > 512) return 'password'
+  const hash = await hashPassword(password)
+  const id = tx(() => (hasUser() ? 0 : insert('users', { email: mail, password: hash, createdAt: Date.now() })))
+  if (!id) return 'state'
+  await startSession(id)
+  return null
+}
