@@ -15,7 +15,7 @@ export function Widget({ origin, langs, sites, open }: { origin: string; langs: 
   const label = publicDict[l || langs[0]].book.submit
   const code = kind === 'inline' ? `<div data-yason-call="inline"${attrs}></div>\n<script src="${origin}/embed.js" async></script>`
     : kind === 'popup' ? `<a href="${origin}/" data-yason-call="popup"${attrs}>${label}</a>\n<script src="${origin}/embed.js" async></script>`
-      : `<iframe src="${src.replace(/&/g, '&amp;')}" title="${label}" style="width:100%;height:760px;border:0"></iframe>`
+      : `<iframe src="${src.replace(/&/g, '&amp;')}" title="${label}" style="width:100%;height:760px;border:0;color-scheme:light"></iframe>`
   return (
     <>
       <section className="card pad">

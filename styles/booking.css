@@ -107,8 +107,12 @@
   .dl > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .seg--theme button:not([aria-checked="true"]) { min-width: 32px; padding: 0 8px; }
 }
-/* the frame is see-through only while both sides have the same color-scheme: embed.js sets "normal" on its side */
-:root:has(.embed) { color-scheme: normal !important; background: transparent; }
+/* the frame is see-through only while both sides have the same color-scheme. "normal" would mean whatever the site around
+   says in its <meta name="color-scheme">, so both sides name one: embed.js sets "light" on the frame, and here the page is
+   "light" as well while the plate inside keeps its own theme */
+:root:has(.embed) { color-scheme: light !important; background: transparent; }
+:root[data-theme="dark"] .embed { color-scheme: dark; }
+@media (prefers-color-scheme: dark) { :root[data-theme="auto"] .embed { color-scheme: dark; } }
 body:has(.embed) { min-height: 0; background: transparent; }
 .embed .bk-main { min-height: 480px; }
 @media (max-width: 1000px) { .embed .bk-main { min-height: 0; } }

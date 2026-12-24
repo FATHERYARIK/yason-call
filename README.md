@@ -107,7 +107,7 @@ document.addEventListener('yason-call:booked', () => { /* your analytics */ })
 
 To open the window from your own code: `yasonCall.open({ theme: 'dark', lang: 'en' })`.
 
-Where scripts are not allowed, use a plain frame: `<iframe src="https://call.example.com/embed" style="width:100%;height:760px;border:0"></iframe>`. In the admin you can list the sites that may show the widget.
+Where scripts are not allowed, use a plain frame: `<iframe src="https://call.example.com/embed" style="width:100%;height:760px;border:0;color-scheme:light"></iframe>`. In the admin you can list the sites that may show the widget.
 
 ## Mail
 

@@ -107,7 +107,7 @@ document.addEventListener('yason-call:booked', () => { /* ваша аналит�
 
 Открыть окно из своего кода: `yasonCall.open({ theme: 'dark', lang: 'ru' })`.
 
-Там, где скрипты вставлять нельзя, подойдёт обычная рамка: `<iframe src="https://call.example.com/embed" style="width:100%;height:760px;border:0"></iframe>`. В админке можно перечислить сайты, на которых разрешено показывать виджет.
+Там, где скрипты вставлять нельзя, подойдёт обычная рамка: `<iframe src="https://call.example.com/embed" style="width:100%;height:760px;border:0;color-scheme:light"></iframe>`. В админке можно перечислить сайты, на которых разрешено показывать виджет.
 
 ## Почта
 

@@ -20,7 +20,7 @@
     var f = document.createElement('iframe')
     f.src = origin + '/embed' + (String(q) ? '?' + q : '')
     f.title = el.dataset.title || el.textContent.trim() || 'Booking'
-    f.style.cssText = 'display:block;width:100%;height:640px;border:0;background:transparent;color-scheme:normal'
+    f.style.cssText = 'display:block;width:100%;height:640px;border:0;background:transparent;color-scheme:light'
     f.setAttribute('allowtransparency', 'true')
     frames.push({ f: f, el: el })
     return f
