@@ -4,7 +4,7 @@ const en = {
   when: 'When', length: 'Length', topic: 'Topic', name: 'Name', email: 'Email', phone: 'Phone', reach: 'Reach by', was: 'Was', offered: 'Offered', reason: 'Reason', message: 'Message',
   join: 'Join the call', manage: 'Move or cancel', open: 'Open in the admin', fallback: 'If the button does not work, open this link:', auto: 'You get this letter because this address was given when booking a call.',
   roomHint: 'The call opens in the browser, nothing to install. The room opens 15 minutes before the start.',
-  event: (host: string) => `Call with ${host}`,
+  event: (host: string) => `Call with ${host}`, unconfirmed: 'to be confirmed', state: 'Status, joining, moving and cancelling',
   gReceived: { subject: (w: string) => `Request received: ${w}`, title: 'Request received', text: 'Thank you! The time is held for you. As soon as it is confirmed, you will get another letter with the link to the call.' },
   gConfirmed: { subject: (w: string) => `The call is booked: ${w}`, title: 'The call is booked', text: 'Everything is set. The invitation is attached: add it to your calendar.' },
   gMoved: { subject: (w: string) => `The call has been moved: ${w}`, title: 'The call has been moved', text: 'Here is the new time. The link to the call is the same.' },

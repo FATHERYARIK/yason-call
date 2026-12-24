@@ -20,7 +20,8 @@ export type Settings = {
     /** files in data/files; logoDark is for the dark theme and may be empty */
     logo: string; logoDark: string; photo: string
   }
-  texts: Record<Lang, { host: string; role: string; title: string; intro: string }>
+  /** topics: what a guest can tick instead of typing; may be empty */
+  texts: Record<Lang, { host: string; role: string; title: string; intro: string; topics: string[] }>
   schedule: {
     /** the page takes bookings */
     open: boolean
@@ -47,6 +48,8 @@ export type CallRow = {
   seq: number; agreedAt: number; metAt: number | null; locked: number; ended: number; seen: number; consentAt: number | null; createdAt: number
 }
 export type LogRow = { id: number; callId: number; at: number; actor: 'guest' | 'host' | 'system'; type: string; data: string | null }
+/** what a guest keeps of a booking: its page, and two ways into a calendar */
+export type SaveLinks = { page: string; google: string; file: string }
 export type DayRow = { date: string; windows: Window[] }
 
 export const LIMITS = { name: 80, email: 254, phone: 32, handle: 80, comment: 2000, reason: 600, title: 120 }

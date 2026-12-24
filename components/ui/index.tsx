@@ -75,8 +75,17 @@ export function Toasts() {
 
 export function CopyButton({ text, label, className = 'btn' }: { text: string; label?: string; className?: string }) {
   const t = useT(), [ok, setOk] = useState(false)
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(text) } catch { window.prompt(t.copy, text); return }
+  const copy = async (e: React.MouseEvent<HTMLButtonElement>) => {
+    const btn = e.currentTarget
+    try { await navigator.clipboard.writeText(text) } catch {
+      // a frame without the right to the clipboard, a page without HTTPS: the old way, through a selected field next to the button
+      const f = document.createElement('textarea')
+      f.value = text; f.readOnly = true; f.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px'
+      btn.after(f); f.select()
+      const done = document.execCommand('copy')
+      f.remove(); btn.focus({ preventScroll: true })
+      if (!done) return
+    }
     setOk(true); setTimeout(() => setOk(false), 2000)
   }
   return <button type="button" className={className} onClick={copy}><Icon name={ok ? 'check' : 'copy'} /><span aria-live="polite">{ok ? t.copied : label ?? t.copy}</span></button>
@@ -84,6 +93,12 @@ export function CopyButton({ text, label, className = 'btn' }: { text: string; l
 
 export function Switch({ label, hint, checked, onChange }: { label: string; hint?: string; checked: boolean; onChange: (v: boolean) => void }) {
   return <label className="switch"><span>{label}{hint && <small>{hint}</small>}</span><input type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} /></label>
+}
+
+/** A sentence with an address in it: the address is not torn at a hyphen while it fits. */
+export function WithMail({ text, mail }: { text: string; mail: string }) {
+  const i = mail ? text.indexOf(mail) : -1, rest = text.slice(i + mail.length), dot = /^[.,]/.exec(rest)?.[0] ?? ''
+  return i < 0 ? <>{text}</> : <>{text.slice(0, i)}<span className="mail">{mail}{dot}</span>{rest.slice(dot.length)}</>
 }
 
 /** A drop-down that looks the same everywhere and works from the keyboard like a native one. */

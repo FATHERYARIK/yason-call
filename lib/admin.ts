@@ -2,10 +2,10 @@ import 'server-only'
 import { hasUser } from './auth'
 import { all, one } from './db'
 import { livekitReady } from './env'
-import { manageUrl, roomUrl } from './letters'
+import { googleLink, manageUrl, roomUrl } from './letters'
 import { rooms } from './livekit'
 import { free, logOf } from './calls'
-import { DEFAULTS } from './settings'
+import { DEFAULTS, getSettings } from './settings'
 import { mailReady } from './smtp'
 import type { CallRow, CallStatus, Settings } from './types'
 import { liveNow, type PersonRow, type VisitRow } from './visits'
@@ -46,7 +46,7 @@ export function history(o: { q: string; status: string; page: number }) {
 
 export type MailItem = { id: number; kind: string; recipient: string; createdAt: number; sentAt: number | null; failedAt: number | null; error: string | null }
 export type CardView = CallItem & {
-  lang: CallRow['lang']; tz: string; note: string; proposedNote: string | null; cancelReason: string | null; cancelledBy: CallRow['cancelledBy']; createdAt: number; room: string; manage: string
+  lang: CallRow['lang']; tz: string; note: string; proposedNote: string | null; cancelReason: string | null; cancelledBy: CallRow['cancelledBy']; createdAt: number; room: string; manage: string; google: string
   log: { id: number; at: number; actor: string; type: string; data: { from?: number; to?: number; message?: string | null; reason?: string | null } | null }[]
   visits: { id: number; startedAt: number; endedAt: number | null; people: { id: number; name: string; host: boolean; joinedAt: number; leftAt: number | null }[] }[]; mails: MailItem[]
 }
@@ -55,7 +55,7 @@ export function card(id: number): CardView | null {
   if (!c) return null
   const parse = (s: string | null) => { try { return s ? JSON.parse(s) : null } catch { return null } }
   return {
-    ...item(c, liveMap()), lang: c.lang, tz: c.tz, note: c.note, proposedNote: c.proposedNote, cancelReason: c.cancelReason, cancelledBy: c.cancelledBy, createdAt: c.createdAt, room: roomUrl(c), manage: c.kind === 'booking' ? manageUrl(c) : '',
+    ...item(c, liveMap()), lang: c.lang, tz: c.tz, note: c.note, proposedNote: c.proposedNote, cancelReason: c.cancelReason, cancelledBy: c.cancelledBy, createdAt: c.createdAt, room: roomUrl(c), manage: c.kind === 'booking' ? manageUrl(c) : '', google: c.kind === 'booking' && c.status === 'confirmed' ? googleLink(getSettings(), c, false) : '',
     log: logOf(id).map((l) => ({ id: l.id, at: l.at, actor: l.actor, type: l.type, data: parse(l.data) })),
     visits: all<VisitRow>('SELECT * FROM visits WHERE callId = ? ORDER BY startedAt', [id]).map((v) => ({
       id: v.id, startedAt: v.startedAt, endedAt: v.endedAt,

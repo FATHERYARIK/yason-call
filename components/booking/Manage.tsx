@@ -5,13 +5,12 @@ import { useEffect, useState, useTransition } from 'react'
 import { Dialog, Icon, post, toast, useLang, useNow, useT } from '@/components/ui'
 import type { MyCall } from '@/lib/guest'
 import { cap, dayWords, lengthWords, shortWords, timeIn, tzWords } from '@/lib/time'
-import { LIMITS } from '@/lib/types'
+import { LIMITS, type SaveLinks } from '@/lib/types'
+import { SaveCall } from './SaveCall'
 import { TimePicker } from './TimePicker'
 
-const stamp = (t: number) => new Date(t).toISOString().replace(/[-:]|\.\d{3}/g, '')
-
 /** One booking in its guest's hands: what is agreed, the way into the call, accept, move, cancel. */
-export function Manage({ call: c, link, room, event }: { call: MyCall; link: string; room: string; event: string }) {
+export function Manage({ call: c, link, save }: { call: MyCall; link: string; save: SaveLinks }) {
   const d = useT(), t = d.my, lang = useLang(), router = useRouter(), now = useNow(15), [, start] = useTransition()
   const [busy, setBusy] = useState(''), [view, setView] = useState<'card' | 'move'>('card'), [ask, setAsk] = useState(false), [reason, setReason] = useState('')
   const [slots, setSlots] = useState<number[] | null>(null), [at, setAt] = useState<number | null>(null), [tz, setTz] = useState(c.tz), [problem, setProblem] = useState('')
@@ -52,11 +51,10 @@ export function Manage({ call: c, link, room, event }: { call: MyCall; link: str
 
   const open = c.status === 'confirmed' && now !== null && now >= c.opensAt && now < c.endsAt + 72e5
   const head: Record<MyCall['status'], [string, string, string, 'check' | 'clock' | 'close' | 'calendar']> = {
-    confirmed: [t.confirmed, c.email ? t.confirmedText(c.email) : t.confirmedPlain, ' my-mark--green', 'check'], pending: [t.pending, t.pendingText, ' my-mark--amber', 'clock'], proposed: [t.proposed, t.proposedText, ' my-mark--amber', 'calendar'],
+    confirmed: [t.confirmed, c.email ? t.confirmedText(c.email) : t.confirmedPlain, ' my-mark--green', 'check'], pending: [t.pending, c.email ? t.pendingMail(c.email) : t.pendingText, ' my-mark--amber', 'clock'], proposed: [t.proposed, t.proposedText, ' my-mark--amber', 'calendar'],
     cancelled: [t.cancelled, t.cancelledText, '', 'close'], done: [t.done, t.doneText, ' my-mark--green', 'check'], noshow: [t.noshow, t.noshowText, '', 'clock'],
   }
   const [title, text, tone, icon] = head[c.status]
-  const google = `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: 'TEMPLATE', text: event, dates: `${stamp(c.startsAt)}/${stamp(c.endsAt)}`, details: room, location: room })}`
 
   return (
     <div className="card my">
@@ -78,8 +76,8 @@ export function Manage({ call: c, link, room, event }: { call: MyCall; link: str
         {open
           ? <a className="btn btn--main btn--big" href={`/r/${c.code}`} onClick={() => { try { if (!localStorage.getItem('call-name')) localStorage.setItem('call-name', c.name) } catch { /* blocked storage */ } }}><Icon name="video" />{t.open}</a>
           : <p className="note"><Icon name="video" /><span><b>{t.openAt(w.short(c.opensAt))}</b><br />{t.openHint}</span></p>}
-        <div><p className="label">{t.calendar}</p><div className="acts"><a className="btn" href={google} target="_blank" rel="noopener noreferrer">{t.google}</a><a className="btn" href={`/api/calendar/${link}`}>{t.file}</a></div></div>
       </>}
+      {c.live && (c.status === 'confirmed' || c.status === 'pending') && <SaveCall save={save} />}
       {c.live && <div className="acts acts--bare">
         {c.status !== 'proposed' && <button type="button" className="btn btn--bare" onClick={openMove}>{t.move}</button>}
         <button type="button" className="btn btn--bare" onClick={() => { setProblem(''); setAsk(true) }}>{t.cancel}</button>

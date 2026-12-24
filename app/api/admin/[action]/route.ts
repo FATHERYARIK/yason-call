@@ -52,7 +52,7 @@ const ACTIONS: Record<string, (b: Body, u: User) => unknown | Promise<unknown>> 
     const k = b.section as Section, v = (b.value ?? {}) as Body
     if (!['brand', 'texts', 'schedule', 'form', 'notify', 'room', 'widget', 'smtp'].includes(k)) throw new CallError('invalid')
     if (k === 'smtp') return saveSmtp(v)
-    putSection(k, v)
+    return putSection(k, v)
   },
   test: async (_b, u) => {
     const s = getSettings(), to = [s.notify.email, u.email].find((e) => EMAIL_RE.test(e)), lang = s.brand.langs[0]

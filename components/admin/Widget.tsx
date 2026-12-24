@@ -10,12 +10,12 @@ import { SaveBar, useA, useSection } from './kit'
 type Kind = 'inline' | 'popup' | 'frame'
 export function Widget({ origin, langs, sites, open }: { origin: string; langs: Lang[]; sites: string[]; open: boolean }) {
   const t = useA().widget, d = useT(), lang = useLang(), [kind, setKind] = useState<Kind>('inline'), [theme, setTheme] = useState<ThemeChoice>('auto'), [l, setL] = useState<Lang | ''>('')
-  const s = useSection('widget', { text: sites.join('\n') }, (v) => ({ sites: v.text.split(/[\s,]+/).filter(Boolean) }))
+  const s = useSection('widget', { text: sites.join('\n') }, (v) => ({ sites: v.text.split(/[\s,]+/).filter(Boolean) }), (v) => ({ text: (v as unknown as { sites: string[] }).sites.join('\n') }))
   const attrs = `${theme !== 'auto' ? ` data-theme="${theme}"` : ''}${l ? ` data-lang="${l}"` : ''}`, query = new URLSearchParams({ ...(theme !== 'auto' ? { theme } : {}), ...(l ? { lang: l } : {}) }), src = `${origin}/embed${query.size ? `?${query}` : ''}`
   const label = publicDict[l || langs[0]].book.submit
   const code = kind === 'inline' ? `<div data-yason-call="inline"${attrs}></div>\n<script src="${origin}/embed.js" async></script>`
     : kind === 'popup' ? `<a href="${origin}/" data-yason-call="popup"${attrs}>${label}</a>\n<script src="${origin}/embed.js" async></script>`
-      : `<iframe src="${src.replace(/&/g, '&amp;')}" title="${label}" style="width:100%;height:760px;border:0;color-scheme:light"></iframe>`
+      : `<iframe src="${src.replace(/&/g, '&amp;')}" title="${label}" allow="clipboard-write; web-share" style="width:100%;height:820px;border:0;color-scheme:light"></iframe>`
   return (
     <>
       <section className="card pad">
@@ -28,7 +28,7 @@ export function Widget({ origin, langs, sites, open }: { origin: string; langs: 
         <div className="acts"><CopyButton text={code} className="btn btn--main" /></div>
       </section>
       <section className="card pad"><h2>{t.preview}</h2>{!open && <p className="note note--amber">{t.previewClosed}</p>}
-        <iframe key={src + lang} className="preview" src={src} title={t.preview} ref={(el) => { if (!el) return; const on = (e: MessageEvent) => { if (e.source === el.contentWindow && e.data?.type === 'yason-call:height') el.style.height = `${Math.min(4000, Number(e.data.height) || 0)}px` }; window.addEventListener('message', on); return () => window.removeEventListener('message', on) }} /></section>
+        <iframe key={src + lang} className="preview" src={src} title={t.preview} allow="clipboard-write" ref={(el) => { if (!el) return; const on = (e: MessageEvent) => { if (e.source === el.contentWindow && e.data?.type === 'yason-call:height') el.style.height = `${Math.min(4000, Number(e.data.height) || 0)}px` }; window.addEventListener('message', on); return () => window.removeEventListener('message', on) }} /></section>
       <section className="card pad"><h2>{t.link}</h2><p className="hint">{t.linkHint}</p><div className="linkbox"><code>{origin}</code><CopyButton text={origin} className="btn btn--small" /></div></section>
       <section className="card pad"><div className="field"><label htmlFor="sites">{t.sites}</label><textarea id="sites" className="input" rows={3} spellCheck={false} autoCapitalize="none" value={s.v.text} onChange={(e) => s.set({ text: e.target.value })} /><p className="hint">{t.sitesHint}</p></div></section>
       <SaveBar s={s} />

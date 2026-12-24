@@ -18,9 +18,11 @@
     var q = new URLSearchParams()
     ;['theme', 'lang', 'duration', 'name', 'email', 'comment'].forEach(function (k) { if (el.dataset[k]) q.set(k, el.dataset[k]) })
     var f = document.createElement('iframe')
-    f.src = origin + '/embed' + (String(q) ? '?' + q : '')
+    q.set('fit', '1')
+    f.src = origin + '/embed?' + q
+    f.allow = 'clipboard-write; web-share' // "copy the link" after the booking
     f.title = el.dataset.title || el.textContent.trim() || 'Booking'
-    f.style.cssText = 'display:block;width:100%;height:640px;border:0;background:transparent;color-scheme:light'
+    f.style.cssText = 'display:block;width:100%;height:640px;border:0;background:transparent;color-scheme:light;scroll-margin-top:88px'
     f.setAttribute('allowtransparency', 'true')
     frames.push({ f: f, el: el })
     return f
@@ -31,41 +33,72 @@
       if (e.source !== x.f.contentWindow) return
       if (e.data.type === 'yason-call:height') { x.f.style.height = Math.max(200, Math.min(6000, Number(e.data.height) || 0)) + 'px'; if (x.ready) { x.ready(); x.ready = null } }
       if (e.data.type === 'yason-call:escape' && x.close) x.close()
+      // the next question starts at the top: into view, if the visitor has scrolled past it
+      if (e.data.type === 'yason-call:step') { if (x.top) x.top(); else if (x.f.getBoundingClientRect().top < 0) x.f.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' }) }
       if (e.data.type === 'yason-call:booked') (x.el.isConnected ? x.el : document).dispatchEvent(new CustomEvent('yason-call:booked', { bubbles: true }))
     })
   })
 
+  // through the browser's own animations: a site with a strict style policy cannot switch them off by accident
+  var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches
+  function play(el, frames, ms, more) { try { return el.animate(frames, Object.assign({ duration: calm ? 1 : ms, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' }, more)) } catch (e) { return null } }
+
   function popup(el) {
-    var d = document.createElement('dialog'), box = document.createElement('div'), x = document.createElement('button'), was = document.documentElement.style.overflow, wait = document.createElement('div')
-    var ru = /^ru/.test(el.dataset.lang || document.documentElement.lang)
-    d.style.cssText = 'box-sizing:border-box;width:min(1040px,100vw);max-width:none;max-height:100dvh;margin:auto;padding:52px 12px 24px;border:0;background:transparent;overflow:auto'
+    var d = document.createElement('dialog'), box = document.createElement('div'), x = document.createElement('button'), root = document.documentElement, was = root.style.overflow, gap = root.style.paddingRight, wait = document.createElement('div'), leaving = false
+    var ru = /^ru/.test(el.dataset.lang || root.lang), theme = el.dataset.theme, plate = theme === 'dark' ? '#1a1b21' : theme === 'light' ? '#fff' : ''
+    var phone = window.innerWidth <= 640
+    d.style.cssText = 'box-sizing:border-box;width:min(744px,100vw);max-width:none;max-height:100dvh;margin:' + (phone ? '0' : 'max(0px,calc((100dvh - 800px)/2))') + ' auto auto;padding:56px 12px 24px;border:0;background:transparent;overflow:auto;overscroll-behavior:contain;outline:none'
+    // the top edge stays where it is while the questions change their height; the plate is there at once, the booking comes up on it
+    box.style.cssText = 'position:relative;min-height:' + (phone ? 520 : 600) + 'px;border-radius:20px;background:' + (plate || 'transparent')
     x.type = 'button'
     x.setAttribute('aria-label', el.dataset.close || (ru ? 'Закрыть' : 'Close'))
     x.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>'
     x.style.cssText = 'position:fixed;top:max(6px,env(safe-area-inset-top));right:12px;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:#fff;color:#1b1d24;cursor:pointer'
     // until the page inside answers there is a ring; if it does not answer, a plain link
-    wait.style.cssText = 'position:fixed;inset:0;display:grid;place-items:center;pointer-events:none'
-    wait.innerHTML = '<span class="yason-call-ring" role="status" aria-label="' + (ru ? 'Загружаем' : 'Loading') + '"></span>'
+    wait.style.cssText = 'position:absolute;inset:0;display:grid;place-items:center;pointer-events:none'
+    var ring = document.createElement('span'), dark = theme === 'light' ? '27,29,36' : '255,255,255'
+    ring.className = 'yason-call-ring'; ring.setAttribute('role', 'status'); ring.setAttribute('aria-label', ru ? 'Загружаем' : 'Loading')
+    ring.style.cssText = 'width:34px;height:34px;box-sizing:border-box;border:3px solid rgba(' + dark + ',.16);border-top-color:rgba(' + dark + ',.8);border-radius:50%'
+    wait.appendChild(ring)
     var slow = setTimeout(function () {
       var a = document.createElement('a')
       a.href = origin; a.target = '_blank'; a.rel = 'noopener'; a.textContent = ru ? 'Открыть запись в новой вкладке' : 'Open the booking in a new tab'
       a.style.cssText = 'padding:12px 20px;border-radius:99px;background:#fff;color:#1b1d24;font:600 16px/1.4 system-ui,sans-serif;text-decoration:none;pointer-events:auto'
       wait.replaceChildren(a)
     }, 12000)
-    box.appendChild(frame(el)); d.appendChild(x); d.appendChild(wait); d.appendChild(box); document.body.appendChild(d)
+    box.appendChild(frame(el)); box.appendChild(wait); d.appendChild(x); d.appendChild(box); document.body.appendChild(d)
     var mine = frames[frames.length - 1]
     mine.f.style.opacity = '0'; mine.f.style.pointerEvents = 'none'
-    mine.ready = function () { clearTimeout(slow); wait.remove(); mine.f.style.opacity = mine.f.style.pointerEvents = '' }
-    var s = document.createElement('style')
-    s.textContent = 'dialog::backdrop{background:rgba(10,11,15,.72)}.yason-call-ring{width:36px;height:36px;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:yason-call-turn .8s linear infinite}@keyframes yason-call-turn{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){.yason-call-ring{animation-duration:3s}}'
-    d.appendChild(s)
-    function close() { d.close() }
+    mine.ready = function () {
+      clearTimeout(slow); mine.f.style.pointerEvents = ''; mine.f.style.opacity = '1'
+      play(wait, [{ opacity: 1 }, { opacity: 0 }], 160)
+      var a = play(mine.f, [{ opacity: 0 }, { opacity: 1 }], 260), end = function () { wait.remove(); box.style.background = 'transparent'; box.style.minHeight = '0' }
+      if (a) a.onfinish = end; else end()
+    }
+    mine.top = function () { d.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }) }
+    function close() {
+      if (leaving) return
+      leaving = true
+      play(d, [{ opacity: 1 }, { opacity: 0 }], 180, { pseudoElement: '::backdrop', easing: 'ease-in' })
+      play(x, [{ opacity: 1 }, { opacity: 0 }], 120)
+      var a = play(box, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(12px) scale(.985)' }], 180, { easing: 'ease-in' })
+      if (a) { a.onfinish = function () { d.close() }; setTimeout(function () { if (d.open) d.close() }, 400) } else d.close()
+    }
     mine.close = close // Escape pressed inside the frame
     x.onclick = close
     d.onclick = function (e) { if (e.target === d) close() }
-    d.addEventListener('close', function () { clearTimeout(slow); document.documentElement.style.overflow = was; frames = frames.filter(function (y) { return !d.contains(y.f) }); d.remove(); el.focus && el.focus() })
-    document.documentElement.style.overflow = 'hidden'
+    d.addEventListener('cancel', function (e) { e.preventDefault(); close() })
+    d.addEventListener('close', function () { clearTimeout(slow); root.style.overflow = was; root.style.paddingRight = gap; frames = frames.filter(function (y) { return !d.contains(y.f) }); d.remove(); el.focus && el.focus({ preventScroll: true }) })
+    // without its scroll bar the page would move sideways
+    var bar = window.innerWidth - root.clientWidth
+    if (bar > 0) root.style.paddingRight = bar + 'px'
+    root.style.overflow = 'hidden'
+    var s = document.createElement('style'); s.textContent = 'dialog::backdrop{background:rgba(10,11,15,.72)}'; d.appendChild(s)
     d.showModal()
+    play(d, [{ opacity: 0 }, { opacity: 1 }], 220, { pseudoElement: '::backdrop' })
+    play(box, [{ opacity: 0, transform: 'translateY(18px) scale(.985)' }, { opacity: 1, transform: 'none' }], 340)
+    play(x, [{ opacity: 0 }, { opacity: 1 }], 220, { delay: calm ? 0 : 120 })
+    play(ring, [{ transform: 'none' }, { transform: 'rotate(1turn)' }], 800, { iterations: Infinity, easing: 'linear', duration: calm ? 3000 : 800 })
   }
 
   function start() {

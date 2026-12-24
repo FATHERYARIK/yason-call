@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Icon, LangSwitch, post, Select, Switch, toast, useT } from '@/components/ui'
 import type { AdminSettings } from '@/lib/admin'
 import { onAccent } from '@/lib/color'
@@ -67,6 +67,7 @@ function Texts({ stored, langs }: { stored: Settings['texts']; langs: Lang[] }) 
         {langs.length > 1 && <div className="seg" role="group" style={{ alignSelf: 'start' }}>{langs.map((x) => <button key={x} type="button" aria-pressed={x === l} onClick={() => setL(x)}>{publicDict[x].langName}</button>)}</div>}
         <Input label={t.host} value={v.host} maxLength={80} onChange={(host) => put({ host })} /><Input label={t.role} hint={t.roleHint} value={v.role} maxLength={120} onChange={(role) => put({ role })} />
         <Input label={t.title} value={v.title} maxLength={100} onChange={(title) => put({ title })} /><Input area label={t.intro} value={v.intro} maxLength={600} onChange={(intro) => put({ intro })} />
+        <Input area label={t.topics} hint={t.topicsHint} value={v.topics.join('\n')} maxLength={400} onChange={(x) => put({ topics: x.split('\n') })} />
       </section>
       <SaveBar s={s} />
     </>
@@ -125,5 +126,7 @@ function Access() {
 }
 
 export function SettingsTab({ tab, s, env, ready }: { tab: string; s: AdminSettings; env: boolean; ready: boolean }) {
+  // the row of tabs scrolls on a narrow phone: the open one is always in sight
+  useEffect(() => { document.querySelector('.tabs [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' }) }, [])
   return tab === 'texts' ? <Texts stored={s.texts} langs={s.brand.langs} /> : tab === 'form' ? <FormTab stored={s.form} room={s.room} /> : tab === 'mail' ? <Mail notify={s.notify} smtp={s.smtp} env={env} ready={ready} /> : tab === 'access' ? <Access /> : <Brand stored={s.brand} />
 }

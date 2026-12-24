@@ -6,7 +6,7 @@
   --text: #1b1d24; --muted: #575c6a; --faint: #646978;
   --line: rgba(19, 20, 25, 0.10); --line-2: rgba(19, 20, 25, 0.18); --line-3: rgba(19, 20, 25, 0.34);
   --accent-text: var(--accent-text-light); --accent-bg: color-mix(in srgb, var(--accent) 11%, transparent);
-  --green: #1c7c47; --green-bg: rgba(28, 124, 71, 0.11); --amber: #8a5a00; --amber-bg: rgba(200, 134, 10, 0.14); --red: #b3322c; --red-bg: rgba(179, 50, 44, 0.09); --red-solid: #c9443e;
+  --green: #176b3c; --green-bg: rgba(28, 124, 71, 0.11); --amber: #8a5a00; --amber-bg: rgba(200, 134, 10, 0.14); --red: #b3322c; --red-bg: rgba(179, 50, 44, 0.09); --red-solid: #c9443e;
   --veil: rgba(19, 20, 25, 0.45); --float: 0 18px 44px rgba(19, 20, 25, 0.18);
 }
 @media (prefers-color-scheme: dark) {
@@ -160,7 +160,8 @@ textarea.input { min-height: 112px; resize: vertical; }
   .dlg, .dlg--wide { width: 100%; max-height: calc(100dvh - 40px); margin: auto 0 0; border-width: 1px 0 0; border-radius: var(--r) var(--r) 0 0; }
   .dlg-head { padding-left: 20px; }
   .dlg-body { padding: 12px 20px 20px; }
-  .dlg-foot { padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); }
+  /* when the buttons do not fit in a row, the main one goes on top */
+  .dlg-foot { flex-wrap: wrap-reverse; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); }
   .dlg-foot .btn { flex: 1 1 auto; min-height: 48px; }
 }
 .toasts { position: fixed; inset: auto 16px calc(16px + env(safe-area-inset-bottom)); z-index: 100; display: grid; justify-items: center; gap: 8px; pointer-events: none; }

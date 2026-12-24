@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { cleanWindows, freeSlots, type SlotRules, type Window } from '../lib/slots'
-import { addDays, dayWords, gmt, isDate, lengthWords, offsetMin, validTz, weekday, zoned } from '../lib/time'
+import { addDays, allZones, dayWords, gmt, isDate, lengthWords, offsetMin, tzWords, validTz, weekday, zoned } from '../lib/time'
 
 const rules: SlotRules = { tz: 'Europe/Chisinau', weekly: { 1: [['10:00', '12:00']], 4: [['10:00', '13:00']] }, step: 30, buffer: 0, notice: 0, horizon: 30, perDay: 0 }
 const at = (s: string) => Date.parse(s)
@@ -23,6 +23,11 @@ test('a zone and its clock changes', () => {
   assert.equal(zoned('2026-12-24', 0, 'Pacific/Kiritimati')!.toISOString(), '2026-12-23T10:00:00.000Z')
   assert.equal(zoned('2026-12-24', 0, 'Pacific/Pago_Pago')!.toISOString(), '2026-12-24T11:00:00.000Z')
   assert.ok(validTz('Europe/Moscow') && !validTz('Mars/Base') && !validTz('') && !validTz(5))
+})
+
+test('a zone without a place says only the offset', () => {
+  assert.equal(tzWords('Etc/GMT-2', 'ru', new Date('2026-12-24T12:00:00Z')), 'GMT+2'); assert.equal(tzWords('UTC', 'en', new Date('2026-12-24T12:00:00Z')), 'GMT+0')
+  assert.equal(tzWords('Europe/Chisinau', 'ru', new Date('2026-12-24T12:00:00Z')), 'Кишинёв, GMT+2'); assert.ok(!allZones().some((z) => /^(Etc\/|GMT)/.test(z)))
 })
 
 test('dates', () => {

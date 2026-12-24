@@ -3,7 +3,7 @@ import type { Channel, ErrorCode } from '@/lib/types'
 /** Guests' pages. A new language: copy this folder, translate, add it to locales/*.ts and LANGS in lib/types.ts. */
 const en = {
   langName: 'English', language: 'Language',
-  close: 'Close', back: 'Back', copy: 'Copy', copied: 'Copied', retry: 'Try again', loading: 'Loading', optional: 'optional',
+  close: 'Close', back: 'Back', copy: 'Copy', copied: 'Copied', retry: 'Try again', loading: 'Loading', optional: 'optional', next: 'Next',
   theme: { label: 'Theme', auto: 'As on the device', light: 'Light', dark: 'Dark' },
   channel: { telegram: 'Telegram', whatsapp: 'WhatsApp', max: 'MAX', phone: 'Phone', email: 'Email' } as Record<Channel, string>,
   errors: {
@@ -20,16 +20,18 @@ const en = {
     timesFor: 'Free time', noneSoon: 'There is no free time in the coming days', noneText: 'Look in again later: new times appear here as soon as they open.',
     closedTitle: 'Booking is closed', closedText: 'New times will appear here as soon as they open.',
     zone: 'Time zone', zoneSearch: 'City or zone', zoneNone: 'Nothing found', now: 'now',
-    details: 'Your details', change: 'Change', name: 'Name', email: 'Email', emailHint: 'The confirmation and the link to the call go here', phone: 'Phone', phoneHint: 'With the country code, for example +44 20 7946 0958',
+    change: 'Change', name: 'Name', email: 'Email', emailHint: 'The confirmation and the link to the call go here', phone: 'Phone', phoneHint: 'With the country code, for example +44 20 7946 0958',
+    step: (n: number, of: number) => `Step ${n} of ${of}`, askDay: 'Which day suits you?', askTime: 'What time works for you?', askTopic: 'What would you like to discuss?', askTopicHint: 'Pick one topic or several', more: 'More about it',
+    askYou: 'Who are you, and where do we send the link?', askReach: 'How can we reach you?', askReachHint: 'In case something has to be cleared up before the call', editTime: 'Change the time', night: 'Night', morning: 'Morning', noon: 'Afternoon', evening: 'Evening',
     channel: 'How to reach you', handle: 'Telegram username', handleHint: 'If the account is on another number', comment: 'What would you like to discuss?', commentHint: 'Your project, the task, links',
-    consent: ['I agree to the processing of my ', 'personal data', ' for this call'], submit: 'Book the call', submitting: 'Booking',
+    consent: ['I agree to the processing of my ', 'personal data', ' for this call'], submit: 'Book the call', send: 'Book the call', submitting: 'Booking',
   },
   my: {
     title: 'Your call', confirmed: 'The call is booked', confirmedText: (email: string) => `We have sent the details and the link to ${email}.`, confirmedPlain: 'See you at the agreed time.',
-    pending: 'Request received', pendingText: 'The host will confirm the time, and you will get an email.', proposed: 'Another time is offered', proposedText: 'The first time does not suit the host. Does this one work for you?',
+    pending: 'Request received', pendingText: 'The host will confirm the time, and you will get an email.', pendingMail: (email: string) => `The host will confirm the time, and an email will come to ${email}.`, proposed: 'Another time is offered', proposedText: 'The first time does not suit the host. Does this one work for you?',
     cancelled: 'The call is cancelled', cancelledText: 'You can book another time whenever it suits you.', done: 'The call has taken place', doneText: 'Thank you for the conversation.', noshow: 'The time of this call has passed', noshowText: 'You can book another time.',
     was: 'Was', offered: 'Offered', message: 'Message from the host', when: 'When', where: 'Where', whereText: 'Video call in the browser', topic: 'Topic', open: 'Join the call', openAt: (t: string) => `The room opens at ${t}`, openHint: 'No app needed: a browser, a microphone and a camera are enough.',
-    calendar: 'Add to calendar', google: 'Google Calendar', file: 'Apple, Outlook and others', accept: 'This time works', move: 'Pick another time', cancel: 'Cancel the call',
+    calendar: 'Add to calendar', google: 'Google Calendar', file: 'Apple or Outlook', link: 'The link to your call', linkHint: 'Use it to join the call, move it or cancel it. It is in the email too.', copyLink: 'Copy the link', share: 'Share', openPage: 'Open the page of the call', accept: 'This time works', move: 'Pick another time', cancel: 'Cancel the call',
     moveTitle: 'Pick a new time', moveSave: 'Move the call', cancelTitle: 'Cancel the call?', cancelText: 'The time will become free again.', reason: 'Reason', keep: 'Keep the call', again: 'Book another time',
     moved: 'The call has been moved', accepted: 'The new time is agreed', saving: 'Saving',
   },

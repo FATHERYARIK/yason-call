@@ -11,6 +11,7 @@ const { manageKey, readManageKey, newCode, guestIdentity, seal, unseal } = await
 const { plan, finish } = await import('../lib/worker')
 const { onEvent, doorState, kick, endForAll } = await import('../lib/visits')
 const { ics } = await import('../lib/ics')
+const { calendarEvent, saveLinks } = await import('../lib/letters')
 import type { BookingInput, CallRow, ErrorCode } from '../lib/types'
 
 const H = 36e5, M = 6e4, DAY = 864e5
@@ -251,6 +252,23 @@ test('settings keep their old value when a field is broken', () => {
 test('calendar file: long and special lines', () => {
   const t = ics({ method: 'REQUEST', uid: 'u', seq: 2, start: 0, end: 18e5, stamp: 0, title: 'Звонок; с, запятой ' + 'ы'.repeat(80), text: 'a\nb', url: 'https://x.y/r/1', organizer: { name: 'A "B"', email: 'a@b.c' } })
   assert.ok(t.split('\r\n').every((l) => Buffer.byteLength(l) <= 75)); assert.ok(t.includes('DESCRIPTION:a\\nb') && t.includes('Звонок\\; с\\, запятой') && t.includes('SEQUENCE:2'))
+})
+
+test('topics of the quiz: tidied, unique, no more than eight', () => {
+  const t = putSection('texts', { ru: { topics: [' Сайт ', 'сайт', '', 'Реклама', 'я'.repeat(60), ...Array.from({ length: 12 }, (_, i) => `Тема ${i}`)] } })
+  assert.equal(t.ru.topics.length, 8); assert.deepEqual(t.ru.topics.slice(0, 2), ['Сайт', 'Реклама']); assert.ok(t.ru.topics.every((x) => x.length > 0 && x.length <= 40))
+  assert.deepEqual(putSection('texts', { ru: { topics: 'not a list' } }).ru.topics, t.ru.topics)
+})
+
+test('the call in a calendar: tentative until it is confirmed, the same event afterwards', () => {
+  putSection('schedule', { confirm: 'manual' })
+  const c = calls.book(form()), s = getSettings(), before = ics(calendarEvent(s, c, 'PUBLISH', 0)), l = saveLinks(s, c)
+  assert.ok(before.includes('STATUS:TENTATIVE') && before.includes('ждёт'))
+  assert.ok(!before.includes('/r/') && !l.google.includes(encodeURIComponent('/r/')), 'the room is not given away before the host agrees')
+  assert.ok(l.page.startsWith('https://call.example.com/b/') && l.file.startsWith('/api/calendar/') && l.google.startsWith('https://calendar.google.com/'))
+  calls.confirm(c.id)
+  const after = ics(calendarEvent(s, get(c.id), 'PUBLISH', 0)), uid = (x: string) => /UID:(.+)/.exec(x)![1]
+  assert.ok(after.includes('STATUS:CONFIRMED') && !after.includes('ждёт')); assert.equal(uid(before), uid(after))
 })
 
 test('deleting a call deletes everything about the person', () => {

@@ -9,15 +9,18 @@ A booking page and video calls on your own server. People pick a free time, you 
 ## What it does
 
 **Booking**
+- One question on the screen: the day, the time, the topic, who you are, how to reach you
 - Your weekly hours with several windows a day, days off and dates with their own hours
 - Length of the call, breaks around it, minimum notice, how far ahead booking is open, calls per day
 - Guests see the times in their own time zone; clock changes are handled
-- Name, email, phone, way of contact and topic; each field can be required, optional or off
+- Name, email, phone, way of contact and topic; phone, way of contact and topic can be required, optional or off
+- Topics to pick from, your own list
 - Bookings are confirmed at once, or you confirm each one
 
 **Changing plans**
 - You offer another time, the guest accepts it or picks their own
 - The guest moves or cancels the call by the link in the letter
+- The call goes to Google, Apple or Outlook calendar in one tap, its link can be copied or shared
 - Letters with a calendar invitation for every step, reminders a day and an hour before
 
 **Calls**
@@ -111,7 +114,7 @@ document.addEventListener('yason-call:booked', () => { /* your analytics */ })
 
 To open the window from your own code: `yasonCall.open({ theme: 'dark', lang: 'en' })`.
 
-Where scripts are not allowed, use a plain frame: `<iframe src="https://call.example.com/embed" style="width:100%;height:760px;border:0;color-scheme:light"></iframe>`. In the admin you can list the sites that may show the widget.
+Where scripts are not allowed, use a plain frame: `<iframe src="https://call.example.com/embed" style="width:100%;height:820px;border:0;color-scheme:light"></iframe>`. In the admin you can list the sites that may show the widget.
 
 ## Mail
 

@@ -1,7 +1,9 @@
 import { book, CallError } from '@/lib/calls'
 import { body, done, fail } from '@/lib/http'
 import { manageKey } from '@/lib/keys'
+import { saveLinks } from '@/lib/letters'
 import { allow, clientIp } from '@/lib/limits'
+import { getSettings } from '@/lib/settings'
 import type { BookingInput } from '@/lib/types'
 
 export async function POST(req: Request) {
@@ -13,7 +15,7 @@ export async function POST(req: Request) {
   try {
     const c = book(b)
     allow(made, 6, 1440)
-    return done({ key: manageKey(c.code), status: c.status })
+    return done({ key: manageKey(c.code), status: c.status, save: saveLinks(getSettings(), c) })
   } catch (e) {
     if (e instanceof CallError) return fail(e.code)
     console.error('[book]', e)

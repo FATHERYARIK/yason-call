@@ -8,8 +8,8 @@ const WORKDAY: Window[] = [['10:00', '18:00']]
 export const DEFAULTS: Settings = {
   brand: { name: 'Yason Call', accent: '#4268ba', theme: 'auto', langs: ['en', 'ru'], site: '', logo: '', logoDark: '', photo: '' },
   texts: {
-    en: { host: '', role: '', title: 'Book a call', intro: 'Pick a time that suits you. The video call opens in the browser, nothing to install.' },
-    ru: { host: '', role: '', title: 'Записаться на звонок', intro: 'Выберите удобное время. Видеозвонок откроется в браузере, ничего устанавливать не нужно.' },
+    en: { host: '', role: '', title: 'Book a call', intro: 'Pick a time that suits you. The video call opens in the browser, nothing to install.', topics: [] },
+    ru: { host: '', role: '', title: 'Записаться на звонок', intro: 'Выберите удобное время. Видеозвонок откроется в браузере, ничего устанавливать не нужно.', topics: [] },
   },
   schedule: {
     open: false, tz: 'UTC', weekly: { 1: WORKDAY, 2: WORKDAY, 3: WORKDAY, 4: WORKDAY, 5: WORKDAY, 6: [], 7: [] },
@@ -51,7 +51,7 @@ const CLEAN: { [K in Section]: (o: Raw, b: Settings[K]) => Settings[K] } = {
   }),
   texts: (o, b) => Object.fromEntries(LANGS.map((l) => {
     const t = obj(o[l]), d = b[l]
-    return [l, { host: str(t.host, 80, d.host), role: str(t.role, 120, d.role), title: str(t.title, 100, d.title) || DEFAULTS.texts[l].title, intro: str(t.intro, 600, d.intro) }]
+    return [l, { host: str(t.host, 80, d.host), role: str(t.role, 120, d.role), title: str(t.title, 100, d.title) || DEFAULTS.texts[l].title, intro: str(t.intro, 600, d.intro), topics: Array.isArray(t.topics) ? t.topics.map((x) => str(x, 40, '')).filter((x, i, l) => x && l.findIndex((y) => y.toLowerCase() === x.toLowerCase()) === i).slice(0, 8) : d.topics }]
   })) as Settings['texts'],
   schedule: (o, b) => {
     const weekly: Weekly = {}, w = obj(o.weekly)

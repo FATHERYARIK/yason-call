@@ -55,7 +55,8 @@ export function Card({ card: c, tz }: { card: CardView; tz: string }) {
         <div className="col">
           {active && <section className="card pad"><h2>{t.links}</h2>
             <div className="linkbox"><div><b>{t.room}</b><small>{t.roomHint}</small></div><CopyButton text={c.room} className="btn btn--small" /></div>
-            {c.manage && <div className="linkbox"><div><b>{t.manage}</b><small>{t.manageHint}</small></div><CopyButton text={c.manage} className="btn btn--small" /></div>}</section>}
+            {c.manage && <div className="linkbox"><div><b>{t.manage}</b><small>{t.manageHint}</small></div><CopyButton text={c.manage} className="btn btn--small" /></div>}
+            {c.google && <a className="btn btn--small" style={{ alignSelf: 'start' }} href={c.google} target="_blank" rel="noopener noreferrer"><Icon name="calendar" />{t.calendar}</a>}</section>}
           <section className="card pad"><h2>{t.log}</h2>
             <ol className="log">{c.log.map((l) => <li key={l.id}><time className="num">{w(l.at)}</time><p>{a.log[l.actor === 'guest' ? `${l.type}ByGuest` : l.type] ?? a.log[l.type] ?? l.type}{l.data?.to && <small>{l.data.from && `${w(l.data.from)} → `}{w(l.data.to)}</small>}{(l.data?.message || l.data?.reason) && <small>{l.data.message || l.data.reason}</small>}</p></li>)}</ol></section>
           {!!c.mails.length && <section className="card pad"><h2>{t.mails}</h2>

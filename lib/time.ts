@@ -93,13 +93,15 @@ const CITY: Record<string, [string, string]> = {
   'America/New_York': ['Нью-Йорк', 'New York'], 'America/Chicago': ['Чикаго', 'Chicago'], 'America/Denver': ['Денвер', 'Denver'], 'America/Los_Angeles': ['Лос-Анджелес', 'Los Angeles'], 'America/Toronto': ['Торонто', 'Toronto'], UTC: ['UTC', 'UTC'],
 }
 export const city = (tz: string, lang: Lang) => CITY[tz]?.[lang === 'ru' ? 0 : 1] ?? tz.split('/').pop()!.replace(/_/g, ' ')
-/** "Москва, GMT+3" */
-export const tzWords = (tz: string, lang: Lang, at = new Date()) => `${city(tz, lang)}, ${gmt(at, tz)}`
+/** a zone without a place, such as Etc/GMT-2. Its name has the sign turned around (it is GMT+2), so it is never shown */
+export const placeless = (tz: string) => /^(Etc\/|GMT|UTC|UCT|Zulu|Universal|Greenwich)/.test(tz)
+/** "Москва, GMT+3"; a zone without a place is just "GMT+2" */
+export const tzWords = (tz: string, lang: Lang, at = new Date()) => (placeless(tz) ? gmt(at, tz) : `${city(tz, lang)}, ${gmt(at, tz)}`)
 
 export function allZones(): string[] {
   const known = Object.keys(CITY).filter((z) => z !== 'Europe/Kiev' && validTz(z))
   const rest = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : []
-  return [...new Set([...known, ...rest])]
+  return [...new Set([...known, ...rest.filter((z) => !placeless(z))])]
 }
 
 /** "45 минут", "1 час", "1 ч 30 мин" */

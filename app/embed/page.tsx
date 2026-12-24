@@ -6,6 +6,6 @@ import { getSettings } from '@/lib/settings'
 
 /** The booking without a page around it: this is what other sites show in a frame (public/embed.js). */
 export default async function Page({ searchParams }: PageProps<'/embed'>) {
-  const { lang } = await pageContext()
-  return <main className="embed"><Booking embed {...bookingProps(getSettings(), lang, await searchParams)} /><EmbedSize /></main>
+  const { lang } = await pageContext(), q = await searchParams
+  return <main className={`embed${q.fit ? ' embed--fit' : ''}`}><Booking embed {...bookingProps(getSettings(), lang, q)} /><EmbedSize /></main>
 }

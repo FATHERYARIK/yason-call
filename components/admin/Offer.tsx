@@ -23,7 +23,7 @@ export const momentOf = (v: { date: string; time: string }, tz: string) => zoned
 /** Another time for a call: an offer the guest answers, or a move that is already agreed. */
 export function Offer({ call: c, tz, onClose }: { call: CallItem; tz: string; onClose: () => void }) {
   const a = useA(), t = a.offer, d = useT(), lang = useLang(), { act, busy } = useAct()
-  const [mode, setMode] = useState<'free' | 'any'>('free'), [slots, setSlots] = useState<number[] | null>(null), [zone, setZone] = useState(tz)
+  const [mode, setMode] = useState<'free' | 'any'>('free'), [slots, setSlots] = useState<number[] | null>(null)
   const [picked, setPicked] = useState<number | null>(null), [own, setOwn] = useState({ date: dateIn(new Date(c.startsAt), tz) < dateIn(new Date(), tz) ? dateIn(new Date(), tz) : dateIn(new Date(c.startsAt), tz), time: timeIn(new Date(c.startsAt), tz) })
   const [ask, setAsk] = useState(!!c.email), [message, setMessage] = useState(''), [overlap, setOverlap] = useState(false)
   useEffect(() => { void post<number[]>('/api/admin/slots', { except: c.id }).then((r) => { const l = r.ok ? r.data : []; setSlots(l); if (!l.length) setMode('any') }) }, [c.id])
@@ -38,7 +38,7 @@ export function Offer({ call: c, tz, onClose }: { call: CallItem; tz: string; on
       <button type="button" className="btn" onClick={onClose}>{a.cancel}</button>
       <button type="button" className="btn btn--main" disabled={at === null || !!busy} data-busy={busy || undefined} onClick={() => send(overlap)}>{overlap ? t.anyway : ask ? t.send : t.move}{at !== null && `: ${shortWords(new Date(at), tz, lang)}`}</button></>}>
       <div className="seg" role="group" style={{ alignSelf: 'start' }}>{(['free', 'any'] as const).map((m) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => { setMode(m); setOverlap(false) }}>{t[m]}</button>)}</div>
-      {mode === 'any' ? <AnyTime tz={tz} value={own} onChange={(v) => { setOwn(v); setOverlap(false) }} /> : slots ? <div><TimePicker slots={slots} tz={zone} onTz={setZone} value={picked} onPick={(v) => { setPicked(v); setOverlap(false) }} /></div> : <p className="hint">{d.loading}</p>}
+      {mode === 'any' ? <AnyTime tz={tz} value={own} onChange={(v) => { setOwn(v); setOverlap(false) }} /> : slots ? <div><TimePicker slots={slots} tz={tz} value={picked} onPick={(v) => { setPicked(v); setOverlap(false) }} /></div> : <p className="hint">{d.loading}</p>}
       {c.email && <div className="radios" role="radiogroup" aria-label={t.title}>
         {([[true, t.ask, t.askHint], [false, t.now, t.nowHint]] as const).map(([v, label, hint]) => <label key={label} className="radio"><input type="radio" name="how" checked={ask === v} onChange={() => setAsk(v)} /><span><b>{label}</b><small>{hint}</small></span></label>)}
       </div>}

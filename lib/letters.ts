@@ -8,7 +8,7 @@ import { manageKey } from './keys'
 import { onAccent } from './color'
 import { senderAddress } from './smtp'
 import { cap, dayWords, lengthWords, shortWords, timeIn, tzWords, type Lang } from './time'
-import type { CallRow, Settings } from './types'
+import type { CallRow, SaveLinks, Settings } from './types'
 
 export type GuestLetter = 'gReceived' | 'gConfirmed' | 'gMoved' | 'gProposed' | 'gNudge' | 'gCancelled' | 'gExpired' | 'gDay' | 'gHour'
 export type HostLetter = 'hNew' | 'hPending' | 'hAccepted' | 'hMoved' | 'hCancelled' | 'hExpired' | 'hWaiting' | 'hSoon'
@@ -56,14 +56,23 @@ function store(c: CallRow, kind: string, to: string, subject: string, body: { ht
 
 export function calendarEvent(s: Settings, c: CallRow, method: Ics['method'], now: number, forGuest = true): Ics {
   const lang = forGuest ? c.lang : s.brand.langs[0], d = mailDict[lang], host = hostName(s, lang)
+  // saved before the host has answered: the event says so and leads to the booking's page, the room is not promised yet
+  const waiting = forGuest && c.status === 'pending'
   return {
     method, uid: `call-${c.code}@${new URL(APP_URL).hostname}`, seq: c.seq, start: c.startsAt, end: c.endsAt, stamp: now,
-    title: d.event(forGuest ? host : c.name || c.title || ''),
-    text: forGuest ? `${d.join}: ${roomUrl(c)}\n${d.manage}: ${manageUrl(c)}` : `${d.join}: ${roomUrl(c)}\n${c.comment}`,
-    url: roomUrl(c), organizer: { name: host, email: senderAddress(s) || 'noreply@localhost' },
+    title: `${d.event(forGuest ? host : c.name || c.title || '')}${waiting ? ` (${d.unconfirmed})` : ''}`, tentative: waiting,
+    text: waiting ? `${d.state}: ${manageUrl(c)}` : forGuest ? `${d.join}: ${roomUrl(c)}\n${d.manage}: ${manageUrl(c)}` : `${d.join}: ${roomUrl(c)}\n${c.comment}`,
+    url: waiting ? manageUrl(c) : roomUrl(c), organizer: { name: host, email: senderAddress(s) || 'noreply@localhost' },
     attendee: c.email ? { name: c.name, email: c.email } : undefined,
   }
 }
+
+const stamp = (t: number) => new Date(t).toISOString().replace(/[-:]|\.\d{3}/g, '')
+export function googleLink(s: Settings, c: CallRow, forGuest = true) {
+  const e = calendarEvent(s, c, 'PUBLISH', 0, forGuest)
+  return `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: 'TEMPLATE', text: e.title, dates: `${stamp(e.start)}/${stamp(e.end)}`, details: e.text, location: e.url })}`
+}
+export const saveLinks = (s: Settings, c: CallRow): SaveLinks => ({ page: manageUrl(c), google: googleLink(s, c), file: `/api/calendar/${manageKey(c.code)}` })
 
 /** To the guest, in their language and time zone. What they typed is not repeated: the form must not be a way to send texts to strangers. */
 export function toGuest(s: Settings, c: CallRow, kind: GuestLetter, x: Extra) {

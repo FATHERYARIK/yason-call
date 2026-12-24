@@ -16,13 +16,13 @@ export const wordsFor = (lang: Lang) => publicDict[lang]
 export type BrandView = { name: string; site: string; logo: string; logoDark: string; langs: Lang[]; privacy: string }
 export const brandView = (s: Settings): BrandView => ({ name: s.brand.name, site: s.brand.site, logo: s.brand.logo, logoDark: s.brand.logoDark, langs: s.brand.langs, privacy: s.form.privacyUrl || '/privacy' })
 export type BookingView = {
-  host: string; role: string; title: string; intro: string; photo: string; open: boolean; tz: string; durations: number[]
+  host: string; role: string; title: string; intro: string; topics: string[]; photo: string; open: boolean; tz: string; durations: number[]
   form: Pick<Settings['form'], 'phone' | 'channel' | 'comment' | 'channels' | 'consent'>; privacy: string
 }
 export function bookingView(s: Settings, lang: Lang): BookingView {
   const t = s.texts[lang], { phone, channel, comment, channels, consent } = s.form
   return {
-    host: hostName(s, lang), role: t.role, title: t.title, intro: t.intro, photo: s.brand.photo, open: s.schedule.open, tz: s.schedule.tz, durations: s.schedule.durations,
+    host: hostName(s, lang), role: t.role, title: t.title, intro: t.intro, topics: comment === 'off' ? [] : t.topics, photo: s.brand.photo, open: s.schedule.open, tz: s.schedule.tz, durations: s.schedule.durations,
     form: { phone, channel, comment, channels, consent }, privacy: s.form.privacyUrl || '/privacy',
   }
 }

@@ -2,6 +2,8 @@
 export type Ics = {
   method: 'REQUEST' | 'CANCEL' | 'PUBLISH'; uid: string; seq: number; start: number; end: number; stamp: number
   title: string; text: string; url: string; organizer: { name: string; email: string }; attendee?: { name: string; email: string }
+  /** not agreed yet: calendars show such an event paler */
+  tentative?: boolean
 }
 const time = (t: number) => new Date(t).toISOString().replace(/[-:]|\.\d{3}/g, '')
 const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1')
@@ -26,7 +28,7 @@ export function ics(e: Ics) {
     `SUMMARY:${esc(e.title)}`, `DESCRIPTION:${esc(e.text)}`, `LOCATION:${esc(e.url)}`, `URL:${e.url}`,
     `ORGANIZER;CN=${param(e.organizer.name)}:mailto:${e.organizer.email}`,
     ...(e.attendee ? [`ATTENDEE;CN=${param(e.attendee.name)};ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;RSVP=FALSE:mailto:${e.attendee.email}`] : []),
-    `STATUS:${cancel ? 'CANCELLED' : 'CONFIRMED'}`, 'TRANSP:OPAQUE',
+    `STATUS:${cancel ? 'CANCELLED' : e.tentative ? 'TENTATIVE' : 'CONFIRMED'}`, 'TRANSP:OPAQUE',
     ...(cancel ? [] : ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(e.title)}`, 'TRIGGER:-PT15M', 'END:VALARM']),
     'END:VEVENT', 'END:VCALENDAR', '',
   ].map((l) => fold(l)).join('\r\n')

@@ -37,7 +37,7 @@ export function Refresh({ seconds = 30 }: { seconds?: number }) {
 }
 
 /** One section of the settings in a form: what is typed, whether it differs from what is stored, save and undo. */
-export function useSection<T extends object>(section: string, stored: T, clean: (v: T) => object = (v) => v) {
+export function useSection<T extends object>(section: string, stored: T, clean: (v: T) => object = (v) => v, read: (v: T) => T = (v) => v) {
   const a = useA(), { act, busy } = useAct(), key = JSON.stringify(stored)
   const [v, setV] = useState(stored), [base, setBase] = useState(key)
   // after saving the server sends the tidied values: they become the new start
@@ -46,10 +46,21 @@ export function useSection<T extends object>(section: string, stored: T, clean: 
   useEffect(() => {
     if (!dirty) return
     const ask = (e: BeforeUnloadEvent) => e.preventDefault()
+    // links inside the admin change the page without leaving it, so the browser does not ask by itself
+    const link = (e: MouseEvent) => {
+      const to = (e.target as Element).closest?.('a[href]')
+      if (!to || to.getAttribute('target') || e.ctrlKey || e.metaKey || e.shiftKey || window.confirm(a.leave)) return
+      e.preventDefault(); e.stopPropagation()
+    }
     window.addEventListener('beforeunload', ask)
-    return () => window.removeEventListener('beforeunload', ask)
-  }, [dirty])
-  const save = (quiet?: ErrorCode[]) => act('settings', { section, value: clean(v) }, { ok: a.saved, quiet })
+    window.addEventListener('click', link, true)
+    return () => { window.removeEventListener('beforeunload', ask); window.removeEventListener('click', link, true) }
+  }, [dirty, a.leave])
+  const save = async (quiet?: ErrorCode[]) => {
+    const r = await act<T | null>('settings', { section, value: clean(v) }, { ok: a.saved, quiet })
+    if (r.ok && r.data) setV(read(r.data))
+    return r
+  }
   return { v, setV, set: (p: Partial<T>) => setV((x) => ({ ...x, ...p })), dirty, busy: !!busy, save, undo: () => setV(stored) }
 }
 export function SaveBar({ s, disabled }: { s: { dirty: boolean; busy: boolean; save: () => void; undo: () => void }; disabled?: boolean }) {
