@@ -12,6 +12,8 @@ WorkingDirectory=/opt/yason-call
 ExecStart=/usr/bin/node scripts/start.mjs
 Restart=always
 RestartSec=3
+# a stop by the system is not a failure
+SuccessExitStatus=143
 UMask=0077
 MemoryMax=768M
 TasksMax=200
