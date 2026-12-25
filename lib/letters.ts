@@ -87,7 +87,7 @@ export function toGuest(s: Settings, c: CallRow, kind: GuestLetter, x: Extra) {
   ]
   const note = kind === 'gProposed' || kind === 'gMoved' ? c.proposedNote : kind === 'gCancelled' && c.cancelledBy === 'host' ? c.cancelReason : null
   const page = layout(s, {
-    lang: c.lang, title: t.title, preview: span(at, at + len, c.tz, c.lang).replace('\n', ', '), text: [d.hello(c.name), t.text], facts,
+    lang: c.lang, title: t.title, preview: span(at, at + len, c.tz, c.lang).replaceAll('\n', ', '), text: [d.hello(c.name), t.text], facts,
     quote: note ? [d.message, note] : undefined,
     button: dead ? [t.again!, APP_URL] : live ? [d.join, roomUrl(c)] : [t.accept ?? d.manage, manageUrl(c)],
     link: live ? [d.manage, manageUrl(c)] : undefined, foot: live ? d.roomHint : undefined, auto: true,

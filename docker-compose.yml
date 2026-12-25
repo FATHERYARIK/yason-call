@@ -31,7 +31,9 @@ services:
     # calls can never take the whole server
     cpus: 2
     mem_limit: 1g
+    # of the system rights only one is left: to read livekit.yaml, which on the server is closed to everybody but its owner
     cap_drop: [ALL]
+    cap_add: [DAC_OVERRIDE]
     security_opt: ["no-new-privileges:true"]
 
   caddy:
