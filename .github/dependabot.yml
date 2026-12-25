@@ -5,12 +5,18 @@ updates:
     schedule: { interval: monthly }
     groups:
       minor: { update-types: [minor, patch] }
+    # a new major version is taken by hand, after a look at what it changes
+    ignore:
+      - { dependency-name: "*", update-types: ["version-update:semver-major"] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
   - package-ecosystem: docker
     directory: /
     schedule: { interval: monthly }
+    # the service is made for the Node version named in the documentation
+    ignore:
+      - { dependency-name: node, update-types: ["version-update:semver-major"] }
   - package-ecosystem: docker-compose
     directory: /
     schedule: { interval: monthly }
