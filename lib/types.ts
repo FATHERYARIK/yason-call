@@ -1,12 +1,18 @@
-import type { Lang } from './time'
+import type { Lang } from '@/locales/langs'
 import type { Weekly, Window } from './slots'
 
 /** Shared by the server and the browser: nothing secret, no server imports. */
-export const LANGS: Lang[] = ['en', 'ru']
+export { LANGS } from '@/locales/langs'
 export type ThemeChoice = 'auto' | 'light' | 'dark'
 export type Need = 'required' | 'optional' | 'off'
 export const CHANNELS = ['telegram', 'whatsapp', 'max', 'phone', 'email'] as const
-export type Channel = (typeof CHANNELS)[number]
+export type KnownChannel = (typeof CHANNELS)[number]
+/** one of the above, or the name of a way the owner has added: Signal, WeChat… */
+export type Channel = string
+export const channelName = (c: Channel, words: Record<KnownChannel, string>) => (Object.hasOwn(words, c) ? words[c as KnownChannel] : c)
+/** ways that are a phone number, and ways where a person has a name of their own */
+export const byNumber = (c: Channel | '') => c === 'whatsapp' || c === 'max' || c === 'phone'
+export const byName = (c: Channel | '') => !!c && c !== 'email' && !byNumber(c)
 
 export type Settings = {
   brand: {
@@ -19,9 +25,13 @@ export type Settings = {
     site: string
     /** files in data/files; logoDark is for the dark theme and may be empty */
     logo: string; logoDark: string; photo: string
+    /** the tab's icon and the picture of a link in messengers; empty: made from the colour and the logo */
+    icon: string; share: string
+    /** how times are written, and the first day of a week: 1 Monday, 7 Sunday */
+    clock: '24' | '12'; week: 1 | 7
   }
-  /** topics: what a guest can tick instead of typing; may be empty */
-  texts: Record<Lang, { host: string; role: string; title: string; intro: string; topics: string[] }>
+  /** topics: what a guest can tick instead of typing; may be empty. privacy: the owner's own page about personal data; empty: the built-in one */
+  texts: Record<Lang, { host: string; role: string; title: string; intro: string; topics: string[]; privacy: string }>
   schedule: {
     /** the page takes bookings */
     open: boolean
@@ -52,7 +62,7 @@ export type LogRow = { id: number; callId: number; at: number; actor: 'guest' | 
 export type SaveLinks = { page: string; google: string; file: string }
 export type DayRow = { date: string; windows: Window[] }
 
-export const LIMITS = { name: 80, email: 254, phone: 32, handle: 80, comment: 2000, reason: 600, title: 120 }
+export const LIMITS = { name: 80, email: 254, phone: 32, handle: 80, comment: 2000, reason: 600, title: 120, privacy: 12_000, channel: 24, ownChannels: 6 }
 
 export type BookingInput = {
   reqId: string; start: number; duration: number; name: string; email: string; phone: string; channel: string; handle: string
@@ -62,7 +72,7 @@ export type BookingInput = {
 }
 /** errors a page can explain: the words are in locales/, errors.<code> */
 export type ErrorCode =
-  | 'taken' | 'closed' | 'invalid' | 'name' | 'email' | 'phone' | 'channel' | 'comment' | 'consent' | 'time' | 'many' | 'notFound' | 'state' | 'early' | 'over'
+  | 'taken' | 'closed' | 'invalid' | 'name' | 'email' | 'phone' | 'handle' | 'channel' | 'comment' | 'consent' | 'time' | 'many' | 'notFound' | 'state' | 'early' | 'over'
   | 'locked' | 'removed' | 'full' | 'video' | 'server' | 'auth' | 'login' | 'setup' | 'password' | 'file' | 'smtp' | 'past' | 'overlap' | 'offline'
 export type Result<T = undefined> = { ok: true; data: T } | { ok: false; error: ErrorCode; detail?: string }
 

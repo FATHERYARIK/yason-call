@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Icon, useLang, useT } from '@/components/ui'
 import type { CallItem } from '@/lib/admin'
 import { cap, dateWords, lengthWords, shortWords, timeIn } from '@/lib/time'
+import { channelName } from '@/lib/types'
 import { publicDict } from '@/locales/public'
 import { useA, useAct } from './kit'
 import { CancelDialog, Offer } from './Offer'
@@ -16,7 +17,7 @@ const minutes = (c: CallItem) => (c.endsAt - c.startsAt) / 6e4
 export function CallLine({ call: c, tz, day }: { call: CallItem; tz: string; day?: boolean }) {
   const a = useA(), t = a.calls, lang = useLang(), d = useT(), { act, busy } = useAct(), [open, setOpen] = useState<'offer' | 'cancel' | null>(null)
   const who = c.title && c.name ? `${c.name}, ${c.title}` : c.name || c.title || d.room.instant
-  const contact = [c.channel && publicDict[lang].channel[c.channel], c.handle].filter(Boolean).join(' ')
+  const contact = [c.channel && channelName(c.channel, publicDict[lang].channel), c.handle].filter(Boolean).join(' ')
   return (
     <li className="line">
       <div className="line-when num"><b>{timeIn(new Date(c.startsAt), tz)}</b><span>{day ? shortWords(new Date(c.startsAt), tz, lang).split(',')[0] : c.kind === 'instant' ? '' : lengthWords(minutes(c), lang)}</span></div>

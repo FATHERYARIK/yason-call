@@ -22,7 +22,7 @@ const en = {
   hExpired: { subject: (n: string, w: string) => `No answer from ${n}: ${w}`, title: 'The guest did not answer, the booking is closed' },
   hWaiting: { subject: (n: string) => `${n} is waiting in the room`, title: 'A guest is waiting in the room' },
   hSoon: { subject: (n: string, w: string) => `Soon: ${n}, ${w}`, title: 'The call starts soon' },
-  test: { subject: 'Mail works', title: 'Mail works', text: 'This is a test letter from your booking service.' },
+  test: { subject: 'Mail works', title: 'Mail works', text: 'This is a test letter. Letters to guests go the same way.' },
 }
 export type MailDict = typeof en
 export default en

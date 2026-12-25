@@ -3,20 +3,20 @@ import '@/styles/base.css'
 import '@/styles/booking.css'
 import type { Metadata, Viewport } from 'next'
 import { LangProvider, Toasts } from '@/components/ui'
+import { artLinks } from '@/lib/art'
 import { accentVars } from '@/lib/color'
 import { APP_URL } from '@/lib/env'
-import { pageContext } from '@/lib/page'
+import { pageContext, pageMeta } from '@/lib/page'
 import { getSettings } from '@/lib/settings'
 
 // every page depends on the settings and carries its own nonce: nothing is made at build time
 export const dynamic = 'force-dynamic'
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { lang } = await pageContext(), s = getSettings(), t = s.texts[lang]
-  const title = `${t.title}, ${s.brand.name}`
+  const { lang } = await pageContext(), s = getSettings(), t = s.texts[lang], art = artLinks(s.brand)
   return {
-    metadataBase: new URL(APP_URL), title: { default: title, template: `%s, ${s.brand.name}` }, description: t.intro,
-    openGraph: { title, description: t.intro, type: 'website', siteName: s.brand.name }, icons: { icon: '/icon.svg' }, formatDetection: { telephone: false, email: false, address: false },
+    metadataBase: new URL(APP_URL), ...pageMeta(s, t.title, t.intro), title: { default: `${t.title}, ${s.brand.name}`, template: `%s, ${s.brand.name}` }, description: t.intro,
+    icons: { icon: art.icon, apple: art.touch }, formatDetection: { telephone: false, email: false, address: false },
   }
 }
 export async function generateViewport(): Promise<Viewport> {
@@ -28,10 +28,10 @@ export async function generateViewport(): Promise<Viewport> {
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const { lang, theme } = await pageContext()
+  const { lang, theme } = await pageContext(), { accent, clock, week } = getSettings().brand
   return (
-    <html lang={lang} data-theme={theme} style={accentVars(getSettings().brand.accent) as React.CSSProperties}>
-      <body><LangProvider lang={lang}>{children}<Toasts /></LangProvider></body>
+    <html lang={lang} data-theme={theme} style={accentVars(accent) as React.CSSProperties}>
+      <body><LangProvider lang={lang} formats={{ clock, week }}>{children}<Toasts /></LangProvider></body>
     </html>
   )
 }

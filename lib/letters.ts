@@ -5,10 +5,10 @@ import { run } from './db'
 import { APP_URL } from './env'
 import { ics, type Ics } from './ics'
 import { manageKey } from './keys'
-import { onAccent } from './color'
+import { linkOnWhite, onAccent } from './color'
 import { senderAddress } from './smtp'
 import { cap, dayWords, lengthWords, shortWords, timeIn, tzWords, type Lang } from './time'
-import type { CallRow, SaveLinks, Settings } from './types'
+import { channelName, type CallRow, type SaveLinks, type Settings } from './types'
 
 export type GuestLetter = 'gReceived' | 'gConfirmed' | 'gMoved' | 'gProposed' | 'gNudge' | 'gCancelled' | 'gExpired' | 'gDay' | 'gHour'
 export type HostLetter = 'hNew' | 'hPending' | 'hAccepted' | 'hMoved' | 'hCancelled' | 'hExpired' | 'hWaiting' | 'hSoon'
@@ -36,7 +36,7 @@ ${p.text.map((t) => `<p style="margin:0 0 16px;${font};font-size:16px;line-heigh
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 0;border-top:1px solid #e3e5eb">${p.facts.map(([k, v]) => `<tr><td valign="top" style="padding:12px 16px 12px 0;border-bottom:1px solid #e3e5eb;${font};font-size:14px;line-height:1.5;color:#6a6f7d;width:120px">${h(k)}</td><td valign="top" style="padding:12px 0;border-bottom:1px solid #e3e5eb;${font};font-size:15px;line-height:1.5;font-weight:600;color:#1b1d24">${h(v).replace(/\n/g, '<br>')}</td></tr>`).join('')}</table>
 ${p.quote ? `<div style="margin:20px 0 0;padding:14px 18px;background:#f3f4f7;border-radius:14px;${font};font-size:15px;line-height:1.55;color:#1b1d24"><span style="display:block;margin-bottom:4px;font-size:13px;color:#6a6f7d">${h(p.quote[0])}</span>${h(p.quote[1]).replace(/\n/g, '<br>')}</div>` : ''}
 ${p.button ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:28px 0 0"><tr><td style="background:${a};border-radius:99px"><a href="${h(p.button[1])}" style="display:inline-block;padding:14px 28px;${font};font-size:16px;font-weight:600;color:${onAccent(a)};text-decoration:none">${h(p.button[0])}</a></td></tr></table>` : ''}
-${p.link ? `<p style="margin:16px 0 0;${font};font-size:15px"><a href="${h(p.link[1])}" style="color:#34549b">${h(p.link[0])}</a></p>` : ''}
+${p.link ? `<p style="margin:16px 0 0;${font};font-size:15px"><a href="${h(p.link[1])}" style="color:${linkOnWhite(a)}">${h(p.link[0])}</a></p>` : ''}
 ${p.foot ? `<p style="margin:20px 0 0;${font};font-size:14px;line-height:1.5;color:#6a6f7d">${h(p.foot)}</p>` : ''}
 </td></tr>
 <tr><td style="padding:20px 8px 0;${font};font-size:13px;line-height:1.5;color:#6a6f7d">${p.button ? `${h(d.fallback)}<br><a href="${h(p.button[1])}" style="color:#6a6f7d;word-break:break-all">${h(p.button[1])}</a><br><br>` : ''}${p.auto ? `${h(d.auto)}<br>` : ''}${h(s.brand.name)}</td></tr>
@@ -102,7 +102,7 @@ export function toHost(s: Settings, c: CallRow, kind: HostLetter, x: Extra) {
   const facts: [string, string][] = [
     ...(x.was ? [[d.was, shortWords(new Date(x.was), tz, lang)] as [string, string]] : []),
     [d.when, span(c.startsAt, c.endsAt, tz, lang)], [d.name, who],
-    ...([[d.email, c.email], [d.phone, c.phone], [d.reach, c.channel ? [publicDict[lang].channel[c.channel], c.handle].filter(Boolean).join(', ') : '']] as [string, string][]).filter(([, v]) => v),
+    ...([[d.email, c.email], [d.phone, c.phone], [d.reach, c.channel ? [channelName(c.channel, publicDict[lang].channel), c.handle].filter(Boolean).join(', ') : '']] as [string, string][]).filter(([, v]) => v),
   ]
   const soon = kind === 'hWaiting' || kind === 'hSoon'
   const page = layout(s, {

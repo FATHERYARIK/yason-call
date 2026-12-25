@@ -11,6 +11,8 @@ function readable(accent: string, plates: (c: string) => string[], towards: stri
   return towards
 }
 export const onAccent = (accent: string) => (contrast('#ffffff', accent) >= 4 ? '#ffffff' : '#131419')
+/** a link in a letter, whose ground is always white */
+export const linkOnWhite = (accent: string) => readable(accent, () => ['#ffffff'], '#000000')
 export function accentVars(accent: string): Record<string, string> {
   const on = onAccent(accent)
   return {

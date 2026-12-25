@@ -9,12 +9,12 @@ import { livekitReady } from '@/lib/env'
 import { CODE_RE } from '@/lib/keys'
 import { hostName, roomUrl } from '@/lib/letters'
 import { allow, clientIp } from '@/lib/limits'
-import { brandView, pageContext, wordsFor } from '@/lib/page'
+import { brandView, pageContext, pageMeta, wordsFor } from '@/lib/page'
 import { getSettings } from '@/lib/settings'
 import { EARLY_MIN } from '@/lib/types'
 import { doorState, reopened } from '@/lib/visits'
 
-export async function generateMetadata(): Promise<Metadata> { return { title: wordsFor((await pageContext()).lang).room.instant } }
+export async function generateMetadata(): Promise<Metadata> { return pageMeta(getSettings(), wordsFor((await pageContext()).lang).room.instant) }
 
 /** The room. Its address is made to be passed on to colleagues, so it shows nothing about the guest who booked. */
 export default async function Page({ params }: PageProps<'/r/[code]'>) {

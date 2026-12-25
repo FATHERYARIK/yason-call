@@ -48,4 +48,4 @@ export function proxy(req: NextRequest) {
   return res
 }
 
-export const config = { matcher: ['/((?!api/|_next/|files/|embed\\.js|icon\\.svg|robots\\.txt|favicon\\.ico).*)'] }
+export const config = { matcher: ['/((?!api/|_next/|files/|embed\\.js|icon\\.svg|touch\\.png|share\\.png|robots\\.txt|favicon\\.ico).*)'] }

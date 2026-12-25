@@ -1,6 +1,8 @@
 import 'server-only'
+import type { Metadata } from 'next'
 import { headers } from 'next/headers'
 import { publicDict } from '@/locales/public'
+import { artLinks } from './art'
 import { hostName } from './letters'
 import type { Lang } from './time'
 import type { Settings, ThemeChoice } from './types'
@@ -11,6 +13,12 @@ export async function pageContext() {
   return { lang: (h.get('x-lang') || 'en') as Lang, theme: (h.get('x-theme') || 'auto') as ThemeChoice, path: h.get('x-path') ?? '/' }
 }
 export const wordsFor = (lang: Lang) => publicDict[lang]
+
+/** The title of a page, and how a link to it looks in a messenger. */
+export const pageMeta = (s: Settings, title: string, description?: string): Metadata => ({
+  title, openGraph: { title: `${title}, ${s.brand.name}`, description, type: 'website', siteName: s.brand.name, images: [{ url: artLinks(s.brand).share, width: 1200, height: 630, alt: s.brand.name }] },
+  twitter: { card: 'summary_large_image' },
+})
 
 /** What visitors may know about the settings: picked field by field, so nothing new leaks by itself. */
 export type BrandView = { name: string; site: string; logo: string; logoDark: string; langs: Lang[]; privacy: string }

@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Zones } from '@/components/booking/TimePicker'
 import { Dialog, Icon, Select, Switch, useLang } from '@/components/ui'
 import type { Weekly, Window } from '@/lib/slots'
-import { addDays, cap, dateWords, lengthWords, toMin, toTime, tzWords } from '@/lib/time'
+import { addDays, cap, clock, dateWords, lengthWords, toMin, toTime, tzWords, weekOrder } from '@/lib/time'
 import type { Settings } from '@/lib/types'
 import { DatePick, SaveBar, useA, useAct, useSection } from './kit'
 
@@ -19,9 +19,9 @@ function Windows({ value, onChange }: { value: Window[]; onChange: (w: Window[])
     <div className="wins">
       {value.map((w, i) => (
         <div key={i} className="win">
-          <Select label={t.from} value={w[0]} options={TIMES.slice(0, 96).map((x) => ({ value: x, label: x }))} onChange={(v) => put(i, 0, v)} />
+          <Select label={t.from} value={w[0]} options={TIMES.slice(0, 96).map((x) => ({ value: x, label: clock(x) }))} onChange={(v) => put(i, 0, v)} />
           <span aria-hidden="true">–</span>
-          <Select label={t.to} value={w[1]} options={TIMES.slice(1).map((x) => ({ value: x, label: x }))} onChange={(v) => put(i, 1, v)} />
+          <Select label={t.to} value={w[1]} options={TIMES.slice(1).map((x) => ({ value: x, label: clock(x) }))} onChange={(v) => put(i, 1, v)} />
           <button type="button" className="btn btn--bare btn--icon" aria-label={t.removeWindow} title={t.removeWindow} onClick={() => onChange(value.filter((_, n) => n !== i))}><Icon name="close" /></button>
           {toMin(w[1]) <= toMin(w[0]) && <p className="err">{t.bad}</p>}
         </div>
@@ -45,7 +45,7 @@ export function Schedule({ stored, days, today, free }: { stored: Settings['sche
       <section className="card pad">
         <h2>{t.week}</h2>
         <div className="field"><span className="label">{t.tz}</span><button type="button" className="sel-btn" onClick={() => setZone(true)}><span>{tzWords(v.tz, lang)}</span><Icon name="down" /></button><p className="hint">{t.tzHint}</p></div>
-        <ul className="week">{[1, 2, 3, 4, 5, 6, 7].map((d) => {
+        <ul className="week">{weekOrder().map((d) => {
           const w = v.weekly[d] ?? [], name = cap(dateWords(addDays('2024-01-01', d - 1), lang, { weekday: 'long' }))
           return (
             <li key={d}>
@@ -60,7 +60,7 @@ export function Schedule({ stored, days, today, free }: { stored: Settings['sche
 
       <section className="card pad">
         <div className="pad-head"><div><h2>{t.dates}</h2><p className="hint">{t.datesHint}</p></div><button type="button" className="btn btn--small" onClick={() => setDate('new')}><Icon name="plus" />{t.addDate}</button></div>
-        {days.length ? <ul className="dates">{days.map((d) => <li key={d.date}><button type="button" onClick={() => setDate(d)}><b>{cap(dateWords(d.date, lang))}</b><span>{d.windows.length ? d.windows.map((w) => w.join('–')).join(', ') : t.dayOff}</span></button></li>)}</ul> : <p className="hint">{t.noDates}</p>}
+        {days.length ? <ul className="dates">{days.map((d) => <li key={d.date}><button type="button" onClick={() => setDate(d)}><b>{cap(dateWords(d.date, lang))}</b><span>{d.windows.length ? d.windows.map((w) => w.map(clock).join('–')).join(', ') : t.dayOff}</span></button></li>)}</ul> : <p className="hint">{t.noDates}</p>}
       </section>
 
       <section className="card pad">

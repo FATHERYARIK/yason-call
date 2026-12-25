@@ -6,10 +6,10 @@ import { callByCode } from '@/lib/calls'
 import { myCall } from '@/lib/guest'
 import { readManageKey } from '@/lib/keys'
 import { saveLinks } from '@/lib/letters'
-import { brandView, pageContext, wordsFor } from '@/lib/page'
+import { brandView, pageContext, pageMeta, wordsFor } from '@/lib/page'
 import { getSettings } from '@/lib/settings'
 
-export async function generateMetadata(): Promise<Metadata> { return { title: wordsFor((await pageContext()).lang).my.title } }
+export async function generateMetadata(): Promise<Metadata> { return pageMeta(getSettings(), wordsFor((await pageContext()).lang).my.title) }
 export default async function Page({ params }: PageProps<'/b/[key]'>) {
   const { key } = await params, code = readManageKey(decodeURIComponent(key)), c = code ? callByCode(code) : undefined
   if (!c) notFound()

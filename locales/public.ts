@@ -1,4 +1,4 @@
-import type { Lang } from '@/lib/time'
+import type { Lang } from './langs'
 import en, { type PublicDict } from './en/public'
 import ru from './ru/public'
 export type { PublicDict }

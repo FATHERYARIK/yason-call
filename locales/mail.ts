@@ -1,4 +1,4 @@
-import type { Lang } from '@/lib/time'
+import type { Lang } from './langs'
 import en, { type MailDict } from './en/mail'
 import ru from './ru/mail'
 export type { MailDict }

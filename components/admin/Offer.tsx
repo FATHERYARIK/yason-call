@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { TimePicker } from '@/components/booking/TimePicker'
 import { Dialog, post, Select, useLang, useT } from '@/components/ui'
 import type { CallItem } from '@/lib/admin'
-import { dateIn, shortWords, timeIn, toMin, toTime, zoned } from '@/lib/time'
+import { clock, dateIn, shortWords, toMin, toTime, wall, zoned } from '@/lib/time'
 import { LIMITS } from '@/lib/types'
 import { DatePick, useA, useAct } from './kit'
 
@@ -14,7 +14,7 @@ export function AnyTime({ tz, value, onChange }: { tz: string; value: { date: st
   return (
     <div className="anytime">
       <DatePick value={value.date} min={today} onPick={(date) => onChange({ ...value, date })} />
-      <div className="field"><span className="label">{t.time}</span><Select label={t.time} value={value.time} options={Array.from({ length: 96 }, (_, i) => toTime(i * 15)).map((x) => ({ value: x, label: x }))} onChange={(time) => onChange({ ...value, time })} /></div>
+      <div className="field"><span className="label">{t.time}</span><Select label={t.time} value={value.time} options={Array.from({ length: 96 }, (_, i) => toTime(i * 15)).map((x) => ({ value: x, label: clock(x) }))} onChange={(time) => onChange({ ...value, time })} /></div>
     </div>
   )
 }
@@ -24,7 +24,7 @@ export const momentOf = (v: { date: string; time: string }, tz: string) => zoned
 export function Offer({ call: c, tz, onClose }: { call: CallItem; tz: string; onClose: () => void }) {
   const a = useA(), t = a.offer, d = useT(), lang = useLang(), { act, busy } = useAct()
   const [mode, setMode] = useState<'free' | 'any'>('free'), [slots, setSlots] = useState<number[] | null>(null)
-  const [picked, setPicked] = useState<number | null>(null), [own, setOwn] = useState({ date: dateIn(new Date(c.startsAt), tz) < dateIn(new Date(), tz) ? dateIn(new Date(), tz) : dateIn(new Date(c.startsAt), tz), time: timeIn(new Date(c.startsAt), tz) })
+  const [picked, setPicked] = useState<number | null>(null), [own, setOwn] = useState({ date: dateIn(new Date(c.startsAt), tz) < dateIn(new Date(), tz) ? dateIn(new Date(), tz) : dateIn(new Date(c.startsAt), tz), time: wall(new Date(c.startsAt), tz).time })
   const [ask, setAsk] = useState(!!c.email), [message, setMessage] = useState(''), [overlap, setOverlap] = useState(false)
   useEffect(() => { void post<number[]>('/api/admin/slots', { except: c.id }).then((r) => { const l = r.ok ? r.data : []; setSlots(l); if (!l.length) setMode('any') }) }, [c.id])
   const at = mode === 'free' ? picked : momentOf(own, tz)

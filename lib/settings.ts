@@ -1,16 +1,14 @@
 import 'server-only'
 import { all, one, run } from './db'
 import { cleanWindows, type Weekly, type Window } from './slots'
-import { isDate, validTz, type Lang } from './time'
-import { CHANNELS, LANGS, type Channel, type Need, type Section, type Settings } from './types'
+import { publicDict } from '@/locales/public'
+import { isDate, setFormats, validTz, type Lang } from './time'
+import { CHANNELS, LANGS, LIMITS, type Channel, type Need, type Section, type Settings } from './types'
 
 const WORKDAY: Window[] = [['10:00', '18:00']]
 export const DEFAULTS: Settings = {
-  brand: { name: 'Yason Call', accent: '#4268ba', theme: 'auto', langs: ['en', 'ru'], site: '', logo: '', logoDark: '', photo: '' },
-  texts: {
-    en: { host: '', role: '', title: 'Book a call', intro: 'Pick a time that suits you. The video call opens in the browser, nothing to install.', topics: [] },
-    ru: { host: '', role: '', title: 'Записаться на звонок', intro: 'Выберите удобное время. Видеозвонок откроется в браузере, ничего устанавливать не нужно.', topics: [] },
-  },
+  brand: { name: 'Yason Call', accent: '#4268ba', theme: 'auto', langs: ['en', 'ru'], site: '', logo: '', logoDark: '', photo: '', icon: '', share: '', clock: '24', week: 1 },
+  texts: Object.fromEntries(LANGS.map((l) => [l, { host: '', role: '', title: publicDict[l].heading, intro: publicDict[l].intro, topics: [], privacy: '' }])) as unknown as Settings['texts'],
   schedule: {
     open: false, tz: 'UTC', weekly: { 1: WORKDAY, 2: WORKDAY, 3: WORKDAY, 4: WORKDAY, 5: WORKDAY, 6: [], 7: [] },
     durations: [30], step: 30, buffer: 15, notice: 4, horizon: 30, perDay: 0, confirm: 'auto',
@@ -30,7 +28,7 @@ const pick = <T,>(v: unknown, from: readonly T[], d: T) => (from.includes(v as T
 const bool = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d)
 export const EMAIL_RE = /^[^\s@<>()"'`,;:\\]+@[a-z0-9а-яё.-]+\.[a-zа-яё0-9-]{2,}$/i
 export const HOST_RE = /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/i
-const FILE_RE = /^[a-z0-9-]+\.(svg|webp|png)$/
+const FILE_RE = /^[a-z0-9-]+\.(svg|webp|png|jpg)$/
 const NEEDS: Need[] = ['required', 'optional', 'off']
 export const webUrl = (v: unknown, d = '') => {
   const s = str(v, 300, d)
@@ -47,11 +45,12 @@ const CLEAN: { [K in Section]: (o: Raw, b: Settings[K]) => Settings[K] } = {
     theme: pick(o.theme, ['auto', 'light', 'dark'] as const, b.theme),
     langs: list<Lang>(o.langs, LANGS, b.langs),
     site: webUrl(o.site, b.site),
-    logo: file(o.logo, b.logo), logoDark: file(o.logoDark, b.logoDark), photo: file(o.photo, b.photo),
+    logo: file(o.logo, b.logo), logoDark: file(o.logoDark, b.logoDark), photo: file(o.photo, b.photo), icon: file(o.icon, b.icon), share: file(o.share, b.share),
+    clock: pick(o.clock, ['24', '12'] as const, b.clock), week: pick(Number(o.week), [1, 7] as const, b.week),
   }),
   texts: (o, b) => Object.fromEntries(LANGS.map((l) => {
     const t = obj(o[l]), d = b[l]
-    return [l, { host: str(t.host, 80, d.host), role: str(t.role, 120, d.role), title: str(t.title, 100, d.title) || DEFAULTS.texts[l].title, intro: str(t.intro, 600, d.intro), topics: Array.isArray(t.topics) ? t.topics.map((x) => str(x, 40, '')).filter((x, i, l) => x && l.findIndex((y) => y.toLowerCase() === x.toLowerCase()) === i).slice(0, 8) : d.topics }]
+    return [l, { host: str(t.host, 80, d.host), role: str(t.role, 120, d.role), title: str(t.title, 100, d.title) || DEFAULTS.texts[l].title, intro: str(t.intro, 600, d.intro), topics: Array.isArray(t.topics) ? t.topics.map((x) => str(x, 40, '')).filter((x, i, l) => x && l.findIndex((y) => y.toLowerCase() === x.toLowerCase()) === i).slice(0, 8) : d.topics, privacy: str(t.privacy, LIMITS.privacy, d.privacy) }]
   })) as Settings['texts'],
   schedule: (o, b) => {
     const weekly: Weekly = {}, w = obj(o.weekly)
@@ -67,7 +66,7 @@ const CLEAN: { [K in Section]: (o: Raw, b: Settings[K]) => Settings[K] } = {
   },
   form: (o, b) => ({
     phone: pick(o.phone, NEEDS, b.phone), channel: pick(o.channel, NEEDS, b.channel), comment: pick(o.comment, NEEDS, b.comment),
-    channels: list<Channel>(o.channels, CHANNELS, b.channels), consent: bool(o.consent, b.consent), privacyUrl: webUrl(o.privacyUrl, b.privacyUrl),
+    channels: channels(o.channels, b.channels), consent: bool(o.consent, b.consent), privacyUrl: webUrl(o.privacyUrl, b.privacyUrl),
   }),
   notify: (o, b) => ({
     email: typeof o.email === 'string' && EMAIL_RE.test(o.email.trim()) ? o.email.trim().slice(0, 254) : b.email,
@@ -86,6 +85,13 @@ const CLEAN: { [K in Section]: (o: Raw, b: Settings[K]) => Settings[K] } = {
     from: typeof o.from === 'string' && (o.from === '' || EMAIL_RE.test(o.from.trim())) ? o.from.trim().slice(0, 254) : b.from,
   }),
 }
+/** the ready ones in their order, then the owner's own */
+function channels(v: unknown, d: Channel[]): Channel[] {
+  if (!Array.isArray(v)) return d
+  const known: Channel[] = CHANNELS.filter((c) => v.includes(c)), taken = new Set([...CHANNELS, ...LANGS.flatMap((l) => Object.values(publicDict[l].channel))].map((x) => x.toLowerCase()))
+  const own = v.map((x) => str(x, LIMITS.channel, '').replace(/[<>\s]+/g, ' ').trim()).filter((x) => { const k = x.toLowerCase(), ok = /\p{L}/u.test(x) && !taken.has(k); taken.add(k); return ok }).slice(0, LIMITS.ownChannels)
+  return known.length + own.length ? [...known, ...own] : d
+}
 function file(v: unknown, d: string) { return typeof v === 'string' && (v === '' || FILE_RE.test(v)) ? v : d }
 
 export const cleanSection = <K extends Section>(k: K, raw: unknown, base: Settings[K] = DEFAULTS[k]) => CLEAN[k](obj(raw), base)
@@ -93,7 +99,9 @@ export const cleanSection = <K extends Section>(k: K, raw: unknown, base: Settin
 export function getSettings(): Settings {
   const stored = new Map(all<{ key: string; value: string }>('SELECT key, value FROM settings').map((r) => [r.key, r.value]))
   const read = <K extends Section>(k: K) => { try { return cleanSection(k, JSON.parse(stored.get(k) ?? '{}')) } catch { return DEFAULTS[k] } }
-  return Object.fromEntries((Object.keys(DEFAULTS) as Section[]).map((k) => [k, read(k)])) as Settings
+  const s = Object.fromEntries((Object.keys(DEFAULTS) as Section[]).map((k) => [k, read(k)])) as Settings
+  setFormats(s.brand)
+  return s
 }
 export function putSection<K extends Section>(k: K, raw: unknown) {
   const next = cleanSection(k, raw, getSettings()[k])

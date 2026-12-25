@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon, post, useLang, useT, WithMail } from '@/components/ui'
 import type { BookingView } from '@/lib/page'
 import { cap, dateIn, dateWords, dayWords, lengthWords, timeIn, tzWords } from '@/lib/time'
-import { LIMITS, type Channel, type ErrorCode, type SaveLinks } from '@/lib/types'
+import { byName, byNumber, channelName, LIMITS, type Channel, type ErrorCode, type SaveLinks } from '@/lib/types'
 import { Smooth, useScene } from './motion'
 import { SaveCall } from './SaveCall'
 import { DayGrid, NoTimes, TimeGrid, useDays, useZone, ZoneButton, Zones } from './TimePicker'
@@ -13,7 +13,7 @@ type Step = 'day' | 'time' | 'topic' | 'you' | 'reach'
 type Fields = { name: string; email: string; phone: string; channel: Channel | ''; handle: string; topics: string[]; comment: string; consent: boolean; website: string }
 type Errs = Partial<Record<keyof Fields, string>>
 /** which field an answer of the server is about */
-const FIELD: Partial<Record<ErrorCode, keyof Fields>> = { name: 'name', email: 'email', phone: 'phone', channel: 'channel', comment: 'comment', consent: 'consent' }
+const FIELD: Partial<Record<ErrorCode, keyof Fields>> = { name: 'name', email: 'email', phone: 'phone', handle: 'handle', channel: 'channel', comment: 'comment', consent: 'consent' }
 const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join(''))
 
 /**
@@ -25,13 +25,13 @@ export function Booking({ view, slots: first, duration: start, prefill, embed }:
   const [tz, setTz] = useZone(view.tz)
   const [duration, setDuration] = useState(start), [slots, setSlots] = useState(first), days = useDays(slots, tz)
   const [day, setDay] = useState<string | null>(null), [at, setAt] = useState<number | null>(null)
-  const [f, setF] = useState<Fields>({ ...prefill, topics: [], phone: '', channel: view.form.channels.length === 1 ? view.form.channels[0] : '', handle: '', consent: false, website: '' })
+  const [f, setF] = useState<Fields>({ ...prefill, topics: [], phone: '', channel: view.form.channel !== 'off' && view.form.channels.length === 1 ? view.form.channels[0] : '', handle: '', consent: false, website: '' })
   const [errs, setErrs] = useState<Errs>({}), [problem, setProblem] = useState(''), [busy, setBusy] = useState(false)
   const [result, setResult] = useState<{ status: string; save: SaveLinks } | null>(null)
   const reqId = useRef(''), top = useRef<HTMLDivElement>(null), body = useRef<HTMLFormElement>(null), moved = useRef(false)
 
-  const askChannel = view.form.channel !== 'off' && view.form.channels.length > 1, askPhone = view.form.phone !== 'off'
-  const steps = useMemo<Step[]>(() => ['day', 'time', ...(view.form.comment !== 'off' ? ['topic' as const] : []), 'you', ...(askChannel || askPhone ? ['reach' as const] : [])], [view.form.comment, askChannel, askPhone])
+  const askChannel = view.form.channel !== 'off' && view.form.channels.length > 1, askPhone = view.form.phone !== 'off' || byNumber(f.channel), askHandle = byName(f.channel)
+  const steps = useMemo<Step[]>(() => ['day', 'time', ...(view.form.comment !== 'off' ? ['topic' as const] : []), 'you', ...(askChannel || askPhone || askHandle ? ['reach' as const] : [])], [view.form.comment, askChannel, askPhone, askHandle])
   const [step, setStep] = useState<Step>('day'), n = steps.indexOf(step), last = steps[steps.length - 1]
   const { scene, cls, show } = useScene<Step | 'zone' | 'done'>('day', (s) => (s === 'zone' ? n + 0.5 : s === 'done' ? 9 : steps.indexOf(s)))
   /** set while an answer is being changed from a later question: the way leads straight back there */
@@ -91,13 +91,14 @@ export function Booking({ view, slots: first, duration: start, prefill, embed }:
 
   const set = <K extends keyof Fields>(k: K, v: Fields[K]) => { setF((x) => ({ ...x, [k]: v })); setErrs((e) => (e[k] || (k === 'topics' && e.comment) ? { ...e, [k]: undefined, ...(k === 'topics' ? { comment: undefined } : {}) } : e)) }
   const comment = [f.topics.join(', '), f.comment.trim()].filter(Boolean).join('\n')
-  const needPhone = view.form.phone === 'required' || f.channel === 'whatsapp' || f.channel === 'max' || f.channel === 'phone'
+  const needPhone = view.form.phone === 'required' || byNumber(f.channel), noHandle = askHandle && !f.handle.trim()
   function check(s: Step): Errs {
     const e: Errs = {}, digits = f.phone.replace(/\D/g, '').length
     if (s === 'topic' && view.form.comment === 'required' && comment.length < 3) e.comment = d.errors.comment
     if (s === 'you' && f.name.trim().length < 2) e.name = d.errors.name
     if (s === 'you' && !/^\S+@\S+\.\S{2,}$/.test(f.email.trim())) e.email = d.errors.email
-    if (s === 'reach' && askPhone && (needPhone || (f.channel === 'telegram' && !f.handle.trim()) || f.phone.trim()) && (digits < 8 || digits > 15)) e.phone = d.errors.phone
+    if (s === 'reach' && askPhone && (needPhone || noHandle || f.phone.trim()) && (digits < 8 || digits > 15)) e.phone = d.errors.phone
+    if (s === 'reach' && !askPhone && noHandle) e.handle = d.errors.handle
     if (s === 'reach' && view.form.channel === 'required' && !f.channel) e.channel = d.errors.channel
     if (s === last && view.form.consent && !f.consent) e.consent = d.errors.consent
     return e
@@ -180,9 +181,9 @@ export function Booking({ view, slots: first, duration: start, prefill, embed }:
   </> : scene === 'reach' ? <>
     {ask(t.askReach, t.askReachHint)}
     {askChannel && <fieldset id={`${id}-channel`}><legend className="sr">{t.channel}</legend>
-      <div className="chips">{view.form.channels.map((c) => <label key={c} className="chip"><input type="radio" name={`${id}-ch`} value={c} checked={f.channel === c} onChange={() => set('channel', c)} {...inv('channel')} />{d.channel[c]}</label>)}</div>{err('channel')}</fieldset>}
+      <div className="chips">{view.form.channels.map((c) => <label key={c} className="chip"><input type="radio" name={`${id}-ch`} value={c} checked={f.channel === c} onChange={() => set('channel', c)} {...inv('channel')} />{channelName(c, d.channel)}</label>)}</div>{err('channel')}</fieldset>}
     {askPhone && <div className="field"><label htmlFor={`${id}-phone`}>{t.phone}{!needPhone && opt('optional')}</label><input id={`${id}-phone`} className="input" type="tel" inputMode="tel" autoComplete="tel" maxLength={LIMITS.phone} value={f.phone} onChange={(e) => set('phone', e.target.value)} {...inv('phone')} />{err('phone') ?? <p className="hint">{t.phoneHint}</p>}</div>}
-    {f.channel === 'telegram' && <div className="field qz-more"><label htmlFor={`${id}-handle`}>{t.handle}{opt('optional')}</label><input id={`${id}-handle`} className="input" autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="@name" maxLength={LIMITS.handle} value={f.handle} onChange={(e) => set('handle', e.target.value)} />{askPhone && <p className="hint">{t.handleHint}</p>}</div>}
+    {askHandle && <div className="field qz-more"><label htmlFor={`${id}-handle`}>{f.channel === 'telegram' ? t.handle : t.handleIn(f.channel)}{askPhone && opt('optional')}</label><input id={`${id}-handle`} className="input" autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder={f.channel === 'telegram' ? '@name' : undefined} maxLength={LIMITS.handle} value={f.handle} onChange={(e) => set('handle', e.target.value)} {...inv('handle')} />{err('handle') ?? (askPhone && <p className="hint">{t.handleHint}</p>)}</div>}
   </> : null
 
   const asking = scene !== 'done' && scene !== 'zone'
@@ -191,7 +192,7 @@ export function Booking({ view, slots: first, duration: start, prefill, embed }:
       <header className="qz-top">
         <div className="bk-who">{view.photo && <img src={`/files/${view.photo}`} alt="" width={52} height={52} />}<div><b>{view.host}</b>{view.role && <span>{view.role}</span>}</div></div>
         {at !== null && n > 1 && scene !== 'done'
-          ? <button type="button" className="qz-when" aria-label={`${soon(at)}. ${t.editTime}`} onClick={edit} disabled={busy}><Icon name="calendar" /><span>{soon(at)}</span><b>{t.change}</b></button>
+          ? <button type="button" className="qz-when" title={t.editTime} onClick={edit} disabled={busy}><Icon name="calendar" /><span>{soon(at)}</span>{' '}<b>{t.change}</b></button>
           : <ul className="qz-facts"><li><Icon name="clock" />{lengthWords(duration, lang)}</li><li><Icon name="video" />{t.video}</li></ul>}
       </header>
       {!view.open ? <div className="empty"><Icon name="calendar" /><h1>{t.closedTitle}</h1><p>{t.closedText}</p></div>

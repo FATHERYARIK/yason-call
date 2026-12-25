@@ -6,7 +6,7 @@ import { EMAIL_RE, getDays, getSettings } from './settings'
 import { freeSlots, type Busy } from './slots'
 import { kickMail } from './smtp'
 import { addDays, dateIn, validTz, type Lang } from './time'
-import { CHANNELS, LANGS, LIMITS, type BookingInput, type CallRow, type Channel, type ErrorCode, type LogRow, type Settings } from './types'
+import { byName, byNumber, LANGS, LIMITS, type BookingInput, type CallRow, type ErrorCode, type LogRow, type Settings } from './types'
 
 /**
  * Everything that happens to a call. Each change is one transaction: the check, the change, the log and the letters
@@ -72,13 +72,14 @@ function checkGuest(s: Settings, i: BookingInput) {
   const name = cleanName(i.name), email = cleanEmail(i.email), comment = text(i.comment, LIMITS.comment)
   if (!nameOk(name)) no('name')
   if (!email) no('email')
-  const phone = f.phone === 'off' || !line(i.phone, 40) ? '' : cleanPhone(i.phone) || no('phone')
+  const channel = f.channel !== 'off' && f.channels.includes(i.channel) ? i.channel : ''
+  const phone = (f.phone === 'off' && !byNumber(channel)) || !line(i.phone, 40) ? '' : cleanPhone(i.phone) || no('phone')
   if (f.phone === 'required' && !phone) no('phone')
-  const channel = (f.channel !== 'off' && f.channels.includes(i.channel as Channel) && CHANNELS.includes(i.channel as Channel) ? i.channel : '') as Channel | ''
   if (f.channel === 'required' && !channel) no('channel')
-  // a way that needs a number cannot be chosen without one
-  const handle = channel === 'telegram' ? line(i.handle, LIMITS.handle).replace(/^(?:https?:\/\/)?t\.me\//i, '@').replace(/^@?(?=[a-z]\w{3,31}$)/i, '@').slice(0, LIMITS.handle) : ''
-  if ((channel === 'whatsapp' || channel === 'max' || channel === 'phone' || (channel === 'telegram' && !handle)) && !phone) no('phone')
+  // a way that needs a number cannot be chosen without one, and any other way needs a number or a name there
+  let handle = byName(channel) ? line(i.handle, LIMITS.handle).slice(0, LIMITS.handle) : ''
+  if (channel === 'telegram') handle = handle.replace(/^(?:https?:\/\/)?t\.me\//i, '@').replace(/^@?(?=[a-z]\w{3,31}$)/i, '@')
+  if ((byNumber(channel) || (byName(channel) && !handle)) && !phone) no(f.phone === 'off' && byName(channel) ? 'handle' : 'phone')
   if (f.comment === 'required' && comment.length < 3) no('comment')
   if (f.consent && i.consent !== true) no('consent')
   return { name, email, phone, channel, handle, comment: f.comment === 'off' ? '' : comment }

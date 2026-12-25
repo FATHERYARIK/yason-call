@@ -4,6 +4,7 @@ import { useMediaDeviceSelect } from '@livekit/components-react'
 import type { Participant, Room } from 'livekit-client'
 import { useEffect, useRef, useState } from 'react'
 import { CopyButton, Dialog, Icon, Select, Switch, toast, useT } from '@/components/ui'
+import { clock } from '@/lib/time'
 import { Face, useAboveKeyboard } from './bits'
 
 export const isHost = (p: Participant) => p.identity === 'host'
@@ -63,7 +64,7 @@ export function Chat({ messages, busy, onSend }: { messages: Message[]; busy: bo
         {!messages.length && <div className="chat-none"><Icon name="chat" /><p>{t.chatEmpty}</p></div>}
         {messages.map((m, i) => (
           <div key={m.id ?? i} className={`msg${m.from?.isLocal ? ' is-mine' : ''}`}>
-            {messages[i - 1]?.from?.identity !== m.from?.identity && <small>{m.from?.isLocal ? t.you : m.from?.name || '?'}, {new Date(m.timestamp).toTimeString().slice(0, 5)}</small>}
+            {messages[i - 1]?.from?.identity !== m.from?.identity && <small>{m.from?.isLocal ? t.you : m.from?.name || '?'}, {clock(new Date(m.timestamp).toTimeString().slice(0, 5))}</small>}
             <p>{m.message.split(URL_RE).map((x, n) => (n % 2 ? <a key={n} href={x} target="_blank" rel="noopener noreferrer nofollow">{x}</a> : x))}</p>
           </div>
         ))}

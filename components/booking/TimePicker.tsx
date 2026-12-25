@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Icon, useLang, useNow, useT } from '@/components/ui'
-import { addDays, allZones, cap, city, dateIn, dateWords, gmt, placeless, timeIn, tzWords, wall, weekday } from '@/lib/time'
+import { addDays, allZones, cap, city, dateIn, dateWords, gmt, placeless, timeIn, tzWords, wall, weekStart } from '@/lib/time'
+import { LANGS } from '@/locales/langs'
 import { Smooth, useScene } from './motion'
 
 /** the visitor's own zone, remembered when they pick another; the page's zone until the browser has told it */
@@ -27,15 +28,15 @@ export function useDays(slots: number[], tz: string): Days {
 }
 
 const WEEKS = 5
-const monday = (d: string) => addDays(d, 1 - weekday(d))
+const WEEK = '2024-01-03' // any week, for the names of its days
 
 /**
  * The days, week after week from the first free one, whatever the month: at the end of a month nobody has to turn a page
  * to see tomorrow. Turning is needed only when the calendar is open for longer than five weeks.
  */
 export function DayGrid({ days, tz, value, onPick }: { days: Days; tz: string; value: string | null; onPick: (d: string) => void }) {
-  const t = useT().book, lang = useLang(), dates = [...days.keys()], first = monday(dates[0]), last = dates[dates.length - 1]
-  const total = Math.round((Date.parse(monday(last)) - Date.parse(first)) / 6048e5) + 1, end = Math.max(0, total - WEEKS)
+  const t = useT().book, lang = useLang(), dates = [...days.keys()], first = weekStart(dates[0]), last = dates[dates.length - 1]
+  const total = Math.round((Date.parse(weekStart(last)) - Date.parse(first)) / 6048e5) + 1, end = Math.max(0, total - WEEKS)
   const [from, setFrom] = useState(() => (value ? Math.min(end, Math.max(0, Math.floor((Date.parse(value) - Date.parse(first)) / 6048e5) - 1)) : 0))
   const at = Math.min(from, end), start = addDays(first, at * 7), rows = Math.min(total, WEEKS), today = dateIn(new Date(), tz)
   const shown = [dates.find((d) => d >= start) ?? start, addDays(start, rows * 7 - 1)], months = [shown[0], shown[1] > last ? last : shown[1]]
@@ -52,7 +53,7 @@ export function DayGrid({ days, tz, value, onPick }: { days: Days; tz: string; v
         </>}
       </div>
       <table className="sp-grid" aria-label={t.pickDay}>
-        <thead><tr>{Array.from({ length: 7 }, (_, i) => <th key={i} scope="col" abbr={dateWords(addDays('2024-01-01', i), lang, { weekday: 'long' })}>{dateWords(addDays('2024-01-01', i), lang, { weekday: 'short' })}</th>)}</tr></thead>
+        <thead><tr>{Array.from({ length: 7 }, (_, i) => <th key={i} scope="col" abbr={dateWords(addDays(weekStart(WEEK), i), lang, { weekday: 'long' })}>{dateWords(addDays(weekStart(WEEK), i), lang, { weekday: 'short' })}</th>)}</tr></thead>
         <tbody>
           {Array.from({ length: rows }, (_, r) => (
             <tr key={r}>{Array.from({ length: 7 }, (_, i) => {
@@ -112,7 +113,7 @@ export function Zones({ tz, onPick, onClose, bare }: { tz: string; onPick: (tz: 
   const d = useT(), t = d.book, lang = useLang(), now = useNow(30), [q, setQ] = useState(''), field = useRef<HTMLInputElement>(null)
   // with a mouse the cursor is there at once; on a phone the keyboard would cover the list
   useEffect(() => { if (matchMedia('(hover: hover) and (pointer: fine)').matches) field.current?.focus({ preventScroll: true }) }, [])
-  const all = useMemo(() => allZones().map((z) => ({ z, name: city(z, lang), find: `${city(z, 'ru')} ${city(z, 'en')} ${z}`.toLowerCase().replace(/_/g, ' ') })), [lang])
+  const all = useMemo(() => allZones(lang).map((z) => ({ z, name: city(z, lang), find: `${LANGS.map((l) => city(z, l)).join(' ')} ${z}`.toLowerCase().replace(/_/g, ' ') })), [lang])
   const words = q.trim().toLowerCase(), found = all.filter((x) => !words || x.find.includes(words) || (now && gmt(new Date(now), x.z).toLowerCase().includes(words.replace('-', '−')))).slice(0, words ? 60 : 40)
   const own = { z: tz, name: placeless(tz) ? gmt(new Date(now ?? 0), tz) : city(tz, lang), find: '' }
   const list = words ? found : [own, ...found.filter((x) => x.z !== tz)]

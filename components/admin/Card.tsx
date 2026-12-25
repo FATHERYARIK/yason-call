@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { CopyButton, Dialog, Icon, useLang, useT } from '@/components/ui'
 import type { CardView } from '@/lib/admin'
 import { cap, dayWords, lengthWords, shortWords, timeIn, tzWords } from '@/lib/time'
+import { channelName } from '@/lib/types'
 import { publicDict } from '@/locales/public'
 import { TONE } from './Calls'
 import { useA, useAct } from './kit'
@@ -21,7 +22,7 @@ export function Card({ card: c, tz }: { card: CardView; tz: string }) {
   const seen = useRef(false)
   useEffect(() => { if (c.fresh && !seen.current) { seen.current = true; void act('seen', { id: c.id }) } }, [c.fresh, c.id, act])
   const active = ['pending', 'confirmed', 'proposed'].includes(c.status), ahead = Math.max(c.endsAt, c.proposedAt ?? 0) > Date.now(), booking = c.kind === 'booking', w = (x: number, z = tz) => shortWords(new Date(x), z, lang)
-  const link = reach(c), channel = c.channel && publicDict[lang].channel[c.channel]
+  const link = reach(c), channel = c.channel && channelName(c.channel, publicDict[lang].channel)
   return (
     <>
       <header className="adm-head"><div><h1>{c.name || c.title || d.room.instant}</h1><p><span className={`pill${TONE[c.status] ? ` pill--${TONE[c.status]}` : ''}`}>{a.status[c.status]}</span></p></div>

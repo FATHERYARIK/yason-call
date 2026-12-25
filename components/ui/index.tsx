@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { publicDict } from '@/locales/public'
-import type { Lang } from '@/lib/time'
+import { setFormats, type Formats, type Lang } from '@/lib/time'
 import type { ThemeChoice } from '@/lib/types'
 import { Icon } from './icons'
 export { Icon }
@@ -10,7 +10,10 @@ export type { IconName } from './icons'
 
 // ── language ──
 const LangCtx = createContext<Lang>('en')
-export const LangProvider = ({ lang, children }: { lang: Lang; children: React.ReactNode }) => <LangCtx.Provider value={lang}>{children}</LangCtx.Provider>
+export function LangProvider({ lang, formats, children }: { lang: Lang; formats: Formats; children: React.ReactNode }) {
+  setFormats(formats) // while drawing, so that everything below is already written this way
+  return <LangCtx.Provider value={lang}>{children}</LangCtx.Provider>
+}
 export const useLang = () => useContext(LangCtx)
 export const useT = () => publicDict[useLang()]
 
@@ -20,6 +23,8 @@ export function LangSwitch({ langs }: { langs: Lang[] }) {
   const lang = useLang()
   if (langs.length < 2) return null
   const go = (l: Lang) => { remember('lang', l); const u = new URL(location.href); u.searchParams.delete('lang'); location.replace(u) }
+  // four and more do not fit next to a logo on a phone
+  if (langs.length > 3) return <Select label={publicDict[lang].language} value={lang} options={langs.map((l) => ({ value: l, label: publicDict[l].langName }))} onChange={go} />
   return (
     <div className="seg" role="group" aria-label={publicDict[lang].language}>
       {langs.map((l) => <button key={l} type="button" lang={l} aria-pressed={l === lang} aria-label={`${l.toUpperCase()}, ${publicDict[l].langName}`} onClick={() => l !== lang && go(l)}>{l.toUpperCase()}</button>)}

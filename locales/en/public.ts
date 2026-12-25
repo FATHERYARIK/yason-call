@@ -1,14 +1,16 @@
-import type { Channel, ErrorCode } from '@/lib/types'
+import type { ErrorCode, KnownChannel } from '@/lib/types'
 
-/** Guests' pages. A new language: copy this folder, translate, add it to locales/*.ts and LANGS in lib/types.ts. */
+/** Guests' pages. */
 const en = {
   langName: 'English', language: 'Language',
   close: 'Close', back: 'Back', copy: 'Copy', copied: 'Copied', retry: 'Try again', loading: 'Loading', optional: 'optional', next: 'Next',
+  /** the words of a new install, until the owner writes their own */
+  heading: 'Book a call', intro: 'Pick a time that suits you. The video call opens in the browser, nothing to install.',
   theme: { label: 'Theme', auto: 'As on the device', light: 'Light', dark: 'Dark' },
-  channel: { telegram: 'Telegram', whatsapp: 'WhatsApp', max: 'MAX', phone: 'Phone', email: 'Email' } as Record<Channel, string>,
+  channel: { telegram: 'Telegram', whatsapp: 'WhatsApp', max: 'MAX', phone: 'Phone', email: 'Email' } as Record<KnownChannel, string>,
   errors: {
     taken: 'This time has just been taken. Please pick another one.', closed: 'Booking is closed at the moment.', invalid: 'Something is wrong with the form. Reload the page and try again.',
-    name: 'Please enter your name', email: 'Please check the email address', phone: 'Please enter the number with the country code', channel: 'Pick how to reach you', comment: 'A few words about the topic, please',
+    name: 'Please enter your name', email: 'Please check the email address', phone: 'Please enter the number with the country code', channel: 'Pick how to reach you', handle: 'Please enter how to find you there', comment: 'A few words about the topic, please',
     consent: 'We need your consent to book the call', time: 'Pick a time', many: 'Too many attempts. Please wait a few minutes.', notFound: 'We could not find this page. Check the link in your email.',
     state: 'The booking has changed in the meantime. Reload the page.', early: 'The room opens 15 minutes before the start.', over: 'This call is over.', locked: 'The host has closed the room to new people.',
     removed: 'The host has removed you from the call.', full: 'The room is full.', video: 'Video is not available right now. Please contact the host.', server: 'Something went wrong. Please try again.',
@@ -23,7 +25,7 @@ const en = {
     change: 'Change', name: 'Name', email: 'Email', emailHint: 'The confirmation and the link to the call go here', phone: 'Phone', phoneHint: 'With the country code, for example +44 20 7946 0958',
     step: (n: number, of: number) => `Step ${n} of ${of}`, askDay: 'Which day suits you?', askTime: 'What time works for you?', askTopic: 'What would you like to discuss?', askTopicHint: 'Pick one topic or several', more: 'More about it',
     askYou: 'Who are you, and where do we send the link?', askReach: 'How can we reach you?', askReachHint: 'In case something has to be cleared up before the call', editTime: 'Change the time', night: 'Night', morning: 'Morning', noon: 'Afternoon', evening: 'Evening',
-    channel: 'How to reach you', handle: 'Telegram username', handleHint: 'If the account is on another number', comment: 'What would you like to discuss?', commentHint: 'Your project, the task, links',
+    channel: 'How to reach you', handle: 'Telegram username', handleIn: (n: string) => `Your name or number in ${n}`, handleHint: 'If the account is on another number', comment: 'What would you like to discuss?', commentHint: 'Your project, the task, links',
     consent: ['I agree to the processing of my ', 'personal data', ' for this call'], submit: 'Book the call', send: 'Book the call', submitting: 'Booking',
   },
   my: {

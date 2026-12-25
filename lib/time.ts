@@ -2,7 +2,17 @@
  * Time zones without a library: Intl knows every zone and its clock changes. Shared by the server (free times,
  * letters) and the browser (the booking page, the admin). Dates are "YYYY-MM-DD", times "HH:MM", moments Date/ISO.
  */
-export type Lang = 'ru' | 'en'
+import { LANGS, type Lang } from '@/locales/langs'
+import { timeDict } from '@/locales/time'
+export type { Lang }
+
+/**
+ * 15:30 or 3:30 pm, a week from Monday or from Sunday: one owner, one way for the whole service. So it is kept here
+ * and not handed through every call: on the server getSettings() sets it, in the browser LangProvider does.
+ */
+export type Formats = { clock: '24' | '12'; week: 1 | 7 }
+let how: Formats = { clock: '24', week: 1 }
+export const setFormats = (f: Formats) => { how = f }
 
 const fmtCache = new Map<string, Intl.DateTimeFormat>()
 function fmt(locale: string, opts: Intl.DateTimeFormatOptions) {
@@ -54,15 +64,27 @@ export function addDays(date: string, n: number) {
 }
 /** 1 = Monday … 7 = Sunday */
 export const weekday = (date: string) => new Date(date + 'T00:00:00Z').getUTCDay() || 7
+/** the first day of the date's week, and the place of a date in it, from 0 */
+export const inWeek = (date: string) => (weekday(date) - how.week + 7) % 7
+export const weekStart = (date: string) => addDays(date, -inWeek(date))
+/** 1…7 in the order the week goes */
+export const weekOrder = () => (how.week === 7 ? [7, 1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6, 7])
 export const isDate = (s: unknown): s is string => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s + 'T00:00:00Z').toISOString().slice(0, 10) === s
 
 export const toMin = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m }
 export const toTime = (n: number) => `${pad(Math.floor(n / 60))}:${pad(n % 60)}`
 
 // ── words ────────────────────────────────────────────────────────────
-const loc = (l: Lang) => (l === 'ru' ? 'ru-RU' : 'en-GB')
+const loc = (l: Lang) => (how.week === 7 && timeDict[l].localeSunday) || timeDict[l].locale
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
-export const timeIn = (at: Date, tz: string) => wall(at, tz).time
+/** "15:30" as it is shown to people */
+export function clock(time: string) {
+  if (how.clock === '24') return time
+  const h = Number(time.slice(0, 2)) % 24
+  return `${h % 12 || 12}:${time.slice(3)} ${h < 12 ? 'am' : 'pm'}`
+}
+/** for the eye only: to count with, take wall() */
+export const timeIn = (at: Date, tz: string) => clock(wall(at, tz).time)
 /** "пятница, 26 декабря" / "Friday, 26 December"; the year is added when it is not this year's */
 export function dayWords(at: Date, tz: string, lang: Lang, now = new Date()) {
   const other = wall(at, tz).y !== wall(now, tz).y
@@ -77,40 +99,22 @@ export function gmt(at: Date, tz: string) {
   const o = offsetMin(at, tz), a = Math.abs(o)
   return `GMT${o < 0 ? '−' : '+'}${Math.floor(a / 60)}${a % 60 ? ':' + pad(a % 60) : ''}`
 }
-/** city names people recognise, for the zones most visitors come from; the rest take the name of the zone itself */
-const CITY: Record<string, [string, string]> = {
-  'Europe/Moscow': ['Москва', 'Moscow'], 'Europe/Kaliningrad': ['Калининград', 'Kaliningrad'], 'Europe/Samara': ['Самара', 'Samara'], 'Europe/Volgograd': ['Волгоград', 'Volgograd'],
-  'Europe/Saratov': ['Саратов', 'Saratov'], 'Europe/Astrakhan': ['Астрахань', 'Astrakhan'], 'Europe/Ulyanovsk': ['Ульяновск', 'Ulyanovsk'], 'Europe/Kirov': ['Киров', 'Kirov'], 'Europe/Simferopol': ['Симферополь', 'Simferopol'],
-  'Asia/Yekaterinburg': ['Екатеринбург', 'Yekaterinburg'], 'Asia/Omsk': ['Омск', 'Omsk'], 'Asia/Novosibirsk': ['Новосибирск', 'Novosibirsk'], 'Asia/Barnaul': ['Барнаул', 'Barnaul'], 'Asia/Tomsk': ['Томск', 'Tomsk'],
-  'Asia/Krasnoyarsk': ['Красноярск', 'Krasnoyarsk'], 'Asia/Novokuznetsk': ['Новокузнецк', 'Novokuznetsk'], 'Asia/Irkutsk': ['Иркутск', 'Irkutsk'], 'Asia/Chita': ['Чита', 'Chita'], 'Asia/Yakutsk': ['Якутск', 'Yakutsk'],
-  'Asia/Vladivostok': ['Владивосток', 'Vladivostok'], 'Asia/Sakhalin': ['Южно-Сахалинск', 'Sakhalin'], 'Asia/Magadan': ['Магадан', 'Magadan'], 'Asia/Kamchatka': ['Камчатка', 'Kamchatka'],
-  'Europe/Chisinau': ['Кишинёв', 'Chisinau'], 'Europe/Kyiv': ['Киев', 'Kyiv'], 'Europe/Kiev': ['Киев', 'Kyiv'], 'Europe/Minsk': ['Минск', 'Minsk'], 'Europe/Bucharest': ['Бухарест', 'Bucharest'], 'Europe/Riga': ['Рига', 'Riga'],
-  'Europe/Vilnius': ['Вильнюс', 'Vilnius'], 'Europe/Tallinn': ['Таллин', 'Tallinn'], 'Europe/Warsaw': ['Варшава', 'Warsaw'], 'Europe/Berlin': ['Берлин', 'Berlin'], 'Europe/Paris': ['Париж', 'Paris'], 'Europe/Madrid': ['Мадрид', 'Madrid'],
-  'Europe/Rome': ['Рим', 'Rome'], 'Europe/Prague': ['Прага', 'Prague'], 'Europe/Vienna': ['Вена', 'Vienna'], 'Europe/Amsterdam': ['Амстердам', 'Amsterdam'], 'Europe/London': ['Лондон', 'London'], 'Europe/Lisbon': ['Лиссабон', 'Lisbon'],
-  'Europe/Belgrade': ['Белград', 'Belgrade'], 'Europe/Sofia': ['София', 'Sofia'], 'Europe/Athens': ['Афины', 'Athens'], 'Europe/Istanbul': ['Стамбул', 'Istanbul'], 'Asia/Nicosia': ['Никосия', 'Nicosia'], 'Asia/Jerusalem': ['Иерусалим', 'Jerusalem'],
-  'Asia/Tbilisi': ['Тбилиси', 'Tbilisi'], 'Asia/Yerevan': ['Ереван', 'Yerevan'], 'Asia/Baku': ['Баку', 'Baku'], 'Asia/Dubai': ['Дубай', 'Dubai'], 'Asia/Almaty': ['Алматы', 'Almaty'], 'Asia/Tashkent': ['Ташкент', 'Tashkent'],
-  'Asia/Bishkek': ['Бишкек', 'Bishkek'], 'Asia/Bangkok': ['Бангкок', 'Bangkok'], 'Asia/Makassar': ['Бали', 'Bali'], 'Asia/Shanghai': ['Шанхай', 'Shanghai'], 'Asia/Tokyo': ['Токио', 'Tokyo'],
-  'America/New_York': ['Нью-Йорк', 'New York'], 'America/Chicago': ['Чикаго', 'Chicago'], 'America/Denver': ['Денвер', 'Denver'], 'America/Los_Angeles': ['Лос-Анджелес', 'Los Angeles'], 'America/Toronto': ['Торонто', 'Toronto'], UTC: ['UTC', 'UTC'],
-}
-export const city = (tz: string, lang: Lang) => CITY[tz]?.[lang === 'ru' ? 0 : 1] ?? tz.split('/').pop()!.replace(/_/g, ' ')
+/** the name people know a zone by, or the name of the zone itself */
+export const city = (tz: string, lang: Lang) => timeDict[lang].cities[tz] ?? tz.split('/').pop()!.replace(/_/g, ' ')
 /** a zone without a place, such as Etc/GMT-2. Its name has the sign turned around (it is GMT+2), so it is never shown */
 export const placeless = (tz: string) => /^(Etc\/|GMT|UTC|UCT|Zulu|Universal|Greenwich)/.test(tz)
 /** "Москва, GMT+3"; a zone without a place is just "GMT+2" */
 export const tzWords = (tz: string, lang: Lang, at = new Date()) => (placeless(tz) ? gmt(at, tz) : `${city(tz, lang)}, ${gmt(at, tz)}`)
 
-export function allZones(): string[] {
-  const known = Object.keys(CITY).filter((z) => z !== 'Europe/Kiev' && validTz(z))
+/** the well-known ones of the language first, then every other; a place that has two names in the system comes once */
+export function allZones(lang: Lang = LANGS[0]): string[] {
+  const known = Object.keys(timeDict[lang].cities).filter((z) => validTz(z)), names = new Set<string>()
   const rest = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : []
-  return [...new Set([...known, ...rest.filter((z) => !placeless(z))])]
+  return [...known, ...rest.filter((z) => !placeless(z))].filter((z) => { const n = city(z, lang), more = !names.has(n); names.add(n); return more })
 }
 
 /** "45 минут", "1 час", "1 ч 30 мин" */
-export function lengthWords(min: number, lang: Lang) {
-  if (lang === 'en') return min < 60 ? `${min} min` : min % 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : min === 60 ? '1 hour' : `${min / 60} hours`
-  if (min >= 60) return min % 60 ? `${Math.floor(min / 60)} ч ${min % 60} мин` : min === 60 ? '1 час' : min / 60 < 5 ? `${min / 60} часа` : `${min / 60} часов`
-  const a = min % 10, b = min % 100
-  return `${min} ${a === 1 && b !== 11 ? 'минута' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'минуты' : 'минут'}`
-}
+export const lengthWords = (min: number, lang: Lang) => timeDict[lang].length(min)
 
 /** "через 12 минут", "in 3 hours", "через 2 дня" */
 export function inWords(ms: number, lang: Lang) {

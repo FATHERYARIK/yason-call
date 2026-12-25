@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState, useTransition } from 'react'
 import { Icon, post, toast, useLang, useT } from '@/components/ui'
-import { addDays, cap, dateWords, weekday } from '@/lib/time'
+import { addDays, cap, dateWords, inWeek, weekStart } from '@/lib/time'
 import type { ErrorCode, Result } from '@/lib/types'
 import { adminDict } from '@/locales/admin'
 
@@ -79,7 +79,7 @@ export function SaveBar({ s, disabled }: { s: { dirty: boolean; busy: boolean; s
 export function DatePick({ value, onPick, min, marked }: { value: string | null; onPick: (d: string) => void; min: string; marked?: Set<string> }) {
   const t = useT().book, lang = useLang(), [month, setMonth] = useState((value ?? min).slice(0, 7))
   const shift = (n: number) => { const [y, m] = month.split('-').map(Number); setMonth(new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7)) }
-  const start = `${month}-01`, from = addDays(start, 1 - weekday(start))
+  const start = `${month}-01`, from = weekStart(start)
   const days = Array.from({ length: 42 }, (_, i) => addDays(from, i)), rows = days[35].slice(0, 7) === month ? 6 : 5
   return (
     <div className="datepick">
@@ -88,7 +88,7 @@ export function DatePick({ value, onPick, min, marked }: { value: string | null;
         <button type="button" className="btn btn--bare btn--icon" aria-label={t.nextMonth} onClick={() => shift(1)}><Icon name="right" /></button></div>
       <div className="datepick-grid">
         {days.slice(0, 7).map((d) => <span key={d} className="datepick-wd">{dateWords(d, lang, { weekday: 'short' })}</span>)}
-        {days.slice(0, rows * 7).map((d) => <button key={d} type="button" className={`sp-day is-free${marked?.has(d) ? ' is-today' : ''}`} hidden={d.slice(0, 7) !== month} disabled={d < min} aria-pressed={d === value} aria-label={dateWords(d, lang)} onClick={() => onPick(d)} style={d.slice(8) === '01' ? { gridColumnStart: weekday(d) } : undefined}>{Number(d.slice(8))}</button>)}
+        {days.slice(0, rows * 7).map((d) => <button key={d} type="button" className={`sp-day is-free${marked?.has(d) ? ' is-today' : ''}`} hidden={d.slice(0, 7) !== month} disabled={d < min} aria-pressed={d === value} aria-label={dateWords(d, lang)} onClick={() => onPick(d)} style={d.slice(8) === '01' ? { gridColumnStart: inWeek(d) + 1 } : undefined}>{Number(d.slice(8))}</button>)}
       </div>
     </div>
   )

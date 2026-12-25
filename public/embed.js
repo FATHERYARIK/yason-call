@@ -8,6 +8,11 @@
  */
 (function () {
   'use strict'
+  // the page this stands on speaks its own language, so the few words outside the frame are here
+  var WORDS = {
+    en: { close: 'Close', loading: 'Loading', open: 'Open the booking in a new tab' },
+    ru: { close: 'Закрыть', loading: 'Загружаем', open: 'Открыть запись в новой вкладке' },
+  }
   var script = document.currentScript
   var origin = new URL(script ? script.src : location.href).origin
   if (window.__yasonCall) return
@@ -45,24 +50,24 @@
 
   function popup(el) {
     var d = document.createElement('dialog'), box = document.createElement('div'), x = document.createElement('button'), root = document.documentElement, was = root.style.overflow, gap = root.style.paddingRight, wait = document.createElement('div'), leaving = false
-    var ru = /^ru/.test(el.dataset.lang || root.lang), theme = el.dataset.theme, plate = theme === 'dark' ? '#1a1b21' : theme === 'light' ? '#fff' : ''
+    var words = WORDS[(el.dataset.lang || root.lang || '').slice(0, 2).toLowerCase()] || WORDS.en, theme = el.dataset.theme, plate = theme === 'dark' ? '#1a1b21' : theme === 'light' ? '#fff' : ''
     var phone = window.innerWidth <= 640
     d.style.cssText = 'box-sizing:border-box;width:min(744px,100vw);max-width:none;max-height:100dvh;margin:' + (phone ? '0' : 'max(0px,calc((100dvh - 800px)/2))') + ' auto auto;padding:56px 12px 24px;border:0;background:transparent;overflow:auto;overscroll-behavior:contain;outline:none'
     // the top edge stays where it is while the questions change their height; the plate is there at once, the booking comes up on it
     box.style.cssText = 'position:relative;min-height:' + (phone ? 520 : 600) + 'px;border-radius:20px;background:' + (plate || 'transparent')
     x.type = 'button'
-    x.setAttribute('aria-label', el.dataset.close || (ru ? 'Закрыть' : 'Close'))
+    x.setAttribute('aria-label', el.dataset.close || words.close)
     x.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>'
     x.style.cssText = 'position:fixed;top:max(6px,env(safe-area-inset-top));right:12px;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:#fff;color:#1b1d24;cursor:pointer'
     // until the page inside answers there is a ring; if it does not answer, a plain link
     wait.style.cssText = 'position:absolute;inset:0;display:grid;place-items:center;pointer-events:none'
     var ring = document.createElement('span'), dark = theme === 'light' ? '27,29,36' : '255,255,255'
-    ring.className = 'yason-call-ring'; ring.setAttribute('role', 'status'); ring.setAttribute('aria-label', ru ? 'Загружаем' : 'Loading')
+    ring.className = 'yason-call-ring'; ring.setAttribute('role', 'status'); ring.setAttribute('aria-label', words.loading)
     ring.style.cssText = 'width:34px;height:34px;box-sizing:border-box;border:3px solid rgba(' + dark + ',.16);border-top-color:rgba(' + dark + ',.8);border-radius:50%'
     wait.appendChild(ring)
     var slow = setTimeout(function () {
       var a = document.createElement('a')
-      a.href = origin; a.target = '_blank'; a.rel = 'noopener'; a.textContent = ru ? 'Открыть запись в новой вкладке' : 'Open the booking in a new tab'
+      a.href = origin; a.target = '_blank'; a.rel = 'noopener'; a.textContent = words.open
       a.style.cssText = 'padding:12px 20px;border-radius:99px;background:#fff;color:#1b1d24;font:600 16px/1.4 system-ui,sans-serif;text-decoration:none;pointer-events:auto'
       wait.replaceChildren(a)
     }, 12000)

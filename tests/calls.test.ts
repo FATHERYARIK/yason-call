@@ -278,6 +278,18 @@ test('keys', () => {
   assert.equal(unseal(sealed, 'smtp.a:465:me'), 'пароль'); assert.equal(unseal(sealed, 'smtp.evil:465:me'), null)
 })
 
+test('ways to get in touch: the ready ones and the owner\'s own', () => {
+  const s = putSection('form', { phone: 'off', channels: ['Signal', 'email', ' signal ', 'WhatsApp', 'Почта', '<b>', '***', 'whatsapp', 'telegram', 'WeChat'] })
+  assert.deepEqual(s.channels, ['telegram', 'whatsapp', 'email', 'Signal', 'b', 'WeChat'])
+  const go = (o: Partial<BookingInput>) => calls.book(form({ email: `${crypto.randomUUID()}@example.com`, phone: '', handle: '', start: calls.free(getSettings(), 30)[0], ...o }))
+  code('handle', () => go({ channel: 'Signal' })); code('handle', () => go({ channel: 'telegram' })); code('channel', () => go({ channel: 'Viber' }))
+  code('phone', () => go({ channel: 'whatsapp' })) // the number is not asked for in general, but this way is a number
+  const w = go({ channel: 'whatsapp', phone: '+44 20 7946 0958' }), c = go({ channel: 'Signal', handle: 'anna.01' })
+  assert.deepEqual([w.phone, c.phone, c.channel, c.handle], ['+442079460958', '', 'Signal', 'anna.01'])
+  assert.ok(mails(c.id).find((m) => m.kind === 'hNew')!.body.includes('Signal, anna.01'))
+  putSection('form', { phone: 'optional' }); code('phone', () => go({ channel: 'Signal' }))
+})
+
 test('settings keep their old value when a field is broken', () => {
   const s = putSection('brand', { name: 'Студия', accent: 'red;}', logo: '../../etc/passwd', site: 'javascript:alert(1)', langs: ['xx'] })
   assert.deepEqual([s.name, s.accent, s.logo, s.site, s.langs], ['Студия', '#4268ba', '', '', ['en', 'ru']])
