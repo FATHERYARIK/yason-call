@@ -28,6 +28,7 @@ export function Card({ card: c, tz }: { card: CardView; tz: string }) {
         <div className="acts">
           {c.status === 'pending' && ahead && <button type="button" className="btn btn--main" disabled={!!busy} data-busy={busy === 'confirm' || undefined} onClick={() => act('confirm', { id: c.id }, { ok: t.confirmed })}>{a.calls.confirm}</button>}
           {c.status === 'confirmed' && <a className="btn btn--main" href={`/r/${c.code}`}><Icon name="video" />{a.calls.join}</a>}
+          {!booking && active && !c.live && <button type="button" className="btn" disabled={!!busy} data-busy={busy === 'end' || undefined} onClick={() => act('end', { id: c.id }, { ok: a.calls.ended })}>{a.calls.end}</button>}
           {booking && active && ahead && <button type="button" className="btn" onClick={() => setOpen('offer')}>{c.status === 'pending' ? a.calls.other : t.move}</button>}
           {booking && active && ahead && <button type="button" className="btn btn--bare" onClick={() => setOpen('cancel')}>{c.status === 'pending' ? a.calls.decline : t.cancelCall}</button>}
         </div></header>
@@ -47,7 +48,7 @@ export function Card({ card: c, tz }: { card: CardView; tz: string }) {
             </dl>
           </section>
           <Notes id={c.id} stored={c.note} />
-          {booking && !ahead && ['confirmed', 'done', 'noshow'].includes(c.status) && <section className="card pad how"><h2>{t.how}</h2><div className="acts">{(['done', 'noshow'] as const).map((s) => <button key={s} type="button" className="chip" aria-pressed={c.status === s} disabled={!!busy} onClick={() => act('mark', { id: c.id, status: s }, { ok: a.saved })}>{s === 'done' ? t.markDone : t.markNo}</button>)}</div></section>}
+          {(booking ? !ahead : !active) && ['confirmed', 'done', 'noshow'].includes(c.status) && <section className="card pad how"><h2>{t.how}</h2><div className="acts">{(['done', 'noshow'] as const).map((s) => <button key={s} type="button" className="chip" aria-pressed={c.status === s} disabled={!!busy} onClick={() => act('mark', { id: c.id, status: s }, { ok: a.saved })}>{s === 'done' ? t.markDone : t.markNo}</button>)}</div></section>}
           {!!c.visits.length && <section className="card pad"><h2>{t.visits}</h2>{c.visits.map((v, i) => (
             <div key={v.id} className="visit">{c.visits.length > 1 && <h3>{t.visit(i + 1)}</h3>}<p className="muted">{w(v.startedAt)}{v.endedAt ? `–${timeIn(new Date(v.endedAt), tz)}` : `, ${t.inside}`}</p>
               <ul>{v.people.map((p) => <li key={p.id}><b>{p.name || '?'}</b><span className="num">{timeIn(new Date(p.joinedAt), tz)}–{p.leftAt ? timeIn(new Date(p.leftAt), tz) : ''}</span></li>)}</ul></div>))}</section>}

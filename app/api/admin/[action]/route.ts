@@ -9,6 +9,7 @@ import { cleanWindows } from '@/lib/slots'
 import { kickMail, mailReady, sendLetter, smtpBind } from '@/lib/smtp'
 import { isDate, type Lang } from '@/lib/time'
 import type { Section, Settings } from '@/lib/types'
+import { endForAll } from '@/lib/visits'
 
 /**
  * Everything the owner changes goes through this one door, so the check who is asking is made in one place.
@@ -33,6 +34,7 @@ const ACTIONS: Record<string, (b: Body, u: User) => unknown | Promise<unknown>> 
     return { id: c.id, code: c.code }
   },
   slots: (b) => { const n = Number(b.except) || 0, c = n ? callById(n) : undefined; return free(getSettings(), c ? (c.endsAt - c.startsAt) / 6e4 : Number(b.duration) || 30, { except: n }) },
+  end: async (b) => void await endForAll(callById(id(b))!),
   mark: (b) => void mark(id(b), b.status === 'done' ? 'done' : 'noshow'),
   note: (b) => void saveNote(id(b), str(b.text, 20_000)),
   remove: (b) => void remove(id(b)),

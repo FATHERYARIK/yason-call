@@ -160,7 +160,7 @@ export const offer = (id: number, at: number, message: string, ask: boolean) => 
     note(id, 'host', 'proposed', { from: c.startsAt, to: at, message: msg }, now)
     toGuest(s, n, 'gProposed', { now, key: `${now}`, expiresAt: at })
   } else {
-    const n = set(c, { status: 'confirmed', startsAt: at, endsAt: at + len, proposedAt: null, proposedNote: msg, seq: c.seq + 1, agreedAt: now, seen: 1 })
+    const n = set(c, { status: 'confirmed', startsAt: at, endsAt: at + len, metAt: null, proposedAt: null, proposedNote: msg, seq: c.seq + 1, agreedAt: now, seen: 1 })
     note(id, 'host', 'moved', { from: c.startsAt, to: at, message: msg }, now)
     toGuest(s, n, 'gMoved', { now, was: c.startsAt })
   }
@@ -169,7 +169,7 @@ export const offer = (id: number, at: number, message: string, ask: boolean) => 
 export const accept = (id: number) => change(id, (c, s, now) => {
   if (c.status !== 'proposed' || !c.proposedAt) return void no('state')
   if (c.proposedAt < now) no('past')
-  const n = set(c, { status: 'confirmed', startsAt: c.proposedAt, endsAt: c.proposedAt + c.endsAt - c.startsAt, proposedAt: null, proposedNote: null, seq: c.seq + 1, agreedAt: now, seen: 0 })
+  const n = set(c, { status: 'confirmed', startsAt: c.proposedAt, endsAt: c.proposedAt + c.endsAt - c.startsAt, metAt: null, proposedAt: null, proposedNote: null, seq: c.seq + 1, agreedAt: now, seen: 0 })
   note(id, 'guest', 'accepted', { from: c.startsAt, to: n.startsAt })
   toGuest(s, n, 'gConfirmed', { now })
   toHost(s, n, 'hAccepted', { now, was: c.startsAt })
@@ -185,7 +185,7 @@ export const guestMove = (id: number, at: number) => change(id, (c, s, now) => {
   if (at === c.startsAt && c.status !== 'proposed') no('time')
   if (!isFree(s, at, len / 6e4, id)) no('taken')
   const manual = s.schedule.confirm === 'manual'
-  const n = set(c, { status: manual ? 'pending' : 'confirmed', startsAt: at, endsAt: at + len, proposedAt: null, proposedNote: null, seq: c.seq + 1, agreedAt: now, seen: 0 })
+  const n = set(c, { status: manual ? 'pending' : 'confirmed', startsAt: at, endsAt: at + len, metAt: null, proposedAt: null, proposedNote: null, seq: c.seq + 1, agreedAt: now, seen: 0 })
   note(id, 'guest', 'moved', { from: c.startsAt, to: at })
   toGuest(s, n, manual ? 'gReceived' : 'gMoved', { now, was: c.startsAt })
   toHost(s, n, manual ? 'hPending' : 'hMoved', { now, was: c.startsAt })

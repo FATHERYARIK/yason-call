@@ -68,4 +68,8 @@ export type Result<T = undefined> = { ok: true; data: T } | { ok: false; error: 
 
 export const EARLY_MIN = 15       // guests are let into the room this long before the start
 export const LATE_MIN = 120       // and this long after the end
-export const INSTANT_HOURS = 12   // an instant room stays open for this long
+export const INSTANT_HOURS = 12   // no newcomers in an instant room after this long, however lively it is
+// calls end by themselves, see finish() in lib/worker.ts and leaveEmpty() in lib/visits.ts
+export const EMPTY_MIN = 5        // everybody has left after a talk: the call is over
+export const NOBODY_MIN = 60      // an instant room where no talk has begun is closed
+export const ALONE_MIN = 30       // one person left alone, most likely a forgotten tab, is let go

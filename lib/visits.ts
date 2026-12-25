@@ -7,7 +7,7 @@ import { toHost } from './letters'
 import { inRoom, joinToken, livekitReady, openRoom, rooms } from './livekit'
 import { getSettings } from './settings'
 import { kickMail } from './smtp'
-import { EARLY_MIN, INSTANT_HOURS, LATE_MIN, type CallRow, type ErrorCode } from './types'
+import { ALONE_MIN, EARLY_MIN, INSTANT_HOURS, LATE_MIN, type CallRow, type ErrorCode } from './types'
 
 export type VisitRow = { id: number; callId: number; sid: string; startedAt: number; endedAt: number | null }
 export type PersonRow = { id: number; visitId: number; identity: string; name: string; host: number; kicked: number; joinedAt: number; leftAt: number | null }
@@ -21,10 +21,16 @@ export function doorState(c: CallRow, now = Date.now()): 'open' | ErrorCode {
   return now > c.endsAt + LATE_MIN * 6e4 ? 'over' : 'open'
 }
 
+/** For the host a call that is over opens again while its time is not up: the link they have sent keeps working. */
+export const reopened = (c: CallRow): CallRow => (c.status === 'cancelled' ? c : { ...c, ended: 0, ...(c.kind === 'instant' ? { status: 'confirmed' as const } : {}) })
+
 export async function enter(c: CallRow, o: { host: boolean; device: string; name: string }): Promise<{ token: string } | { error: ErrorCode }> {
   if (!livekitReady()) return { error: 'video' }
   // the host ended the call and comes back in time: it is open again
-  if (o.host && c.ended && doorState({ ...c, ended: 0 }) === 'open') { update('calls', c.id, { ended: 0 }); c = { ...c, ended: 0 } }
+  if (o.host && doorState(c) === 'over' && doorState(reopened(c)) === 'open') {
+    c = { ...reopened(c), agreedAt: Date.now() } // from now on: the room is not closed again before the host is in it
+    update('calls', c.id, { ended: 0, status: c.status, agreedAt: c.agreedAt })
+  }
   const door = doorState(c), s = getSettings()
   if (door !== 'open' && !(o.host && (door === 'early' || door === 'state'))) return { error: door }
   const identity = o.host ? HOST_IDENTITY : guestIdentity(c.code, o.device)
@@ -51,8 +57,9 @@ export async function endForAll(c: CallRow) {
   await rooms().deleteRoom(c.code).catch(() => null)
   tx(() => {
     const now = callById(c.id)!
+    const metAt = now.metAt ?? (now.kind === 'instant' ? together(c.id) : null)
     // a room the host only looked into before the guest came stays open for the guest
-    if (now.metAt) update('calls', c.id, { ended: 1, ...(now.status === 'confirmed' ? { status: 'done' } : {}) })
+    if (metAt) update('calls', c.id, { ended: 1, metAt, ...(now.status === 'confirmed' ? { status: 'done' } : {}) })
     else if (now.status === 'confirmed' && now.kind === 'instant') update('calls', c.id, { status: 'noshow' })
     note(c.id, 'host', 'ended')
   })
@@ -105,6 +112,16 @@ export async function reconcile() {
   if (!open.length || !livekitReady()) return
   const have = new Set((await rooms().listRooms()).map((r) => r.sid))
   for (const v of open) if (!have.has(v.sid)) tx(() => close(v.sid, one<{ t: number }>('SELECT max(coalesce(leftAt, joinedAt)) t FROM people WHERE visitId = ?', [v.id])?.t || Date.now()))
+}
+/** When two people were first in an instant room at once, whoever they are: the host may have come without signing in. */
+export const together = (callId: number) => one<{ t: number | null }>(`SELECT min(max(a.joinedAt, b.joinedAt)) t FROM people a JOIN people b ON b.visitId = a.visitId AND b.id > a.id AND b.identity != a.identity
+  WHERE a.visitId IN (SELECT id FROM visits WHERE callId = ?) AND a.joinedAt < coalesce(b.leftAt, 9e15) AND b.joinedAt < coalesce(a.leftAt, 9e15)`, [callId])!.t
+/** Open tabs do not keep a call going for ever: whoever has long been alone is let go, and so is everybody after twelve hours. Before the end of a booking nobody is hurried. */
+export const forgotten = (now: number) => all<{ code: string }>(`SELECT c.code FROM visits v JOIN calls c ON c.id = v.callId JOIN people p ON p.visitId = v.id
+  WHERE v.endedAt IS NULL AND (c.kind = 'instant' OR c.endsAt < ?1) GROUP BY v.id
+  HAVING (count(DISTINCT CASE WHEN p.leftAt IS NULL THEN p.identity END) = 1 AND max(coalesce(p.leftAt, p.joinedAt)) < ?1 - ?2) OR v.startedAt < ?1 - ?3`, [now, ALONE_MIN * 6e4, INSTANT_HOURS * 36e5]).map((r) => r.code)
+export async function leaveEmpty(now: number) {
+  if (livekitReady()) for (const code of forgotten(now)) await rooms().deleteRoom(code)
 }
 /** rooms with people in them now */
 export const liveNow = () => all<{ callId: number; hosts: number; guests: number; since: number }>('SELECT v.callId, sum(p.host) hosts, sum(1 - p.host) guests, min(p.joinedAt) since FROM visits v JOIN people p ON p.visitId = v.id WHERE v.endedAt IS NULL AND p.leftAt IS NULL GROUP BY v.callId')

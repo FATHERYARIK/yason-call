@@ -9,7 +9,7 @@ const calls = await import('../lib/calls')
 const { putSection, putDay, getSettings } = await import('../lib/settings')
 const { manageKey, readManageKey, newCode, guestIdentity, seal, unseal } = await import('../lib/keys')
 const { plan, finish } = await import('../lib/worker')
-const { onEvent, doorState, kick, endForAll } = await import('../lib/visits')
+const { onEvent, doorState, kick, endForAll, forgotten, reopened } = await import('../lib/visits')
 const { ics } = await import('../lib/ics')
 const { calendarEvent, saveLinks } = await import('../lib/letters')
 import type { BookingInput, CallRow, ErrorCode } from '../lib/types'
@@ -29,7 +29,7 @@ beforeEach(() => {
   useMemoryDb()
   putSection('schedule', { open: true, tz: 'Europe/Chisinau', weekly: ALWAYS, buffer: 0, notice: 0 })
   putSection('notify', { email: 'host@example.com' })
-  putSection('texts', { ru: { host: 'Ярослав' }, en: { host: 'Yaroslav' } })
+  putSection('texts', { ru: { host: 'Мария' }, en: { host: 'Maria' } })
 })
 
 test('a booking: row, two letters, an invitation', () => {
@@ -201,6 +201,42 @@ test('visits: who came, and what became of the call', () => {
   finish(Math.max(c.endsAt, none.endsAt) + H)
   assert.deepEqual([get(c.id).status, get(none.id).status], ['done', 'noshow'])
   onEvent({ event: 'room_started', room: { sid: 'RMx', name: 'unknown' } } as never)
+})
+
+test('calls end by themselves', async () => {
+  const T = Date.now(), room = () => calls.create({ title: 'Now', name: '', email: '', phone: '', start: null, duration: 30, lang: 'en', comment: '', tz: '' })
+  const ev = (event: string, c: CallRow, identity = '', at = Date.now()) =>
+    onEvent({ event, createdAt: BigInt(Math.floor(at / 1000)), room: { sid: `R${c.id}`, name: c.code }, participant: identity ? { sid: `P${c.id}${identity}`, identity, name: identity } : undefined } as never)
+  const status = (...c: CallRow[]) => c.map((x) => get(x.id).status)
+
+  // a talk between two people, neither signed in as the host; one person alone; a room nobody opened
+  const talk = room(), alone = room(), empty = room()
+  ev('participant_joined', talk, 'g-1', T); ev('participant_joined', talk, 'g-2', T + M); ev('participant_joined', alone, 'g-1', T)
+  finish(T + 3 * H); assert.deepEqual(status(talk, alone, empty), ['confirmed', 'confirmed', 'noshow'], 'an empty room goes in an hour, a lively one stays')
+  assert.deepEqual(forgotten(T + 20 * M), []); assert.deepEqual(forgotten(T + 32 * M), [alone.code], 'one person alone for half an hour')
+  ev('participant_left', talk, 'g-2', T + 10 * M); assert.deepEqual(forgotten(T + 35 * M), [alone.code]); assert.deepEqual(forgotten(T + 41 * M).length, 2)
+  assert.equal(forgotten(T + 13 * H).length, 2)
+  ev('room_finished', talk, '', T + 20 * M); ev('room_finished', alone, '', T + 20 * M)
+  finish(T + 24 * M); assert.deepEqual(status(talk, alone), ['confirmed', 'confirmed'], 'a lost connection is not the end')
+  finish(T + 26 * M); assert.deepEqual(status(talk, alone), ['done', 'confirmed']); assert.ok(get(talk.id).metAt)
+  finish(T + 79 * M); assert.equal(get(alone.id).status, 'confirmed'); finish(T + 81 * M); assert.equal(get(alone.id).status, 'noshow')
+  assert.deepEqual([doorState(get(talk.id)), doorState(reopened(get(talk.id)))], ['over', 'open'], 'closed for guests, the host may open it again')
+  assert.ok(all<{ type: string }>('SELECT type FROM log WHERE callId = ?', [talk.id]).some((l) => l.type === 'over'))
+
+  // a booking that ended early; the guest can still come back, and a move starts the count anew
+  const c = calls.book(form()), at = c.startsAt
+  ev('participant_joined', c, 'host', T); ev('participant_joined', c, 'g-1', T); ev('room_finished', c, '', T + M)
+  finish(at - M); assert.equal(get(c.id).status, 'confirmed', 'not before its time')
+  calls.offer(c.id, at + DAY, '', false); assert.equal(get(c.id).metAt, null)
+  finish(at + DAY + 20 * M); assert.equal(get(c.id).status, 'confirmed', 'an earlier talk does not count for the new time')
+  finish(at + DAY + 61 * M); assert.equal(get(c.id).status, 'noshow')
+  const d = calls.book(form({ email: 'd@example.com' }))
+  update('calls', d.id, { startsAt: T, endsAt: T + 30 * M })
+  ev('participant_joined', d, 'host', T); ev('participant_joined', d, 'g-1', T); ev('room_finished', d, '', T + 8 * M)
+  finish(T + 14 * M); assert.deepEqual([get(d.id).status, doorState(get(d.id), T + 15 * M)], ['done', 'open'])
+  // ended from the list, without going in
+  const e = room(); ev('participant_joined', e, 'g-1', T); ev('participant_joined', e, 'g-2', T); ev('room_finished', e, '', T + M)
+  await endForAll(get(e.id)); assert.deepEqual([get(e.id).status, get(e.id).ended], ['done', 1])
 })
 
 test('removed stays removed, ended stays ended', async () => {

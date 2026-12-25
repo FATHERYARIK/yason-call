@@ -24,6 +24,7 @@ export function CallLine({ call: c, tz, day }: { call: CallItem; tz: string; day
         <b>{who}{c.fresh && <span className="pill pill--blue">{t.fresh}</span>}</b>
         {contact && <span>{contact}</span>}
         {c.comment && <span className="line-text">{c.comment}</span>}
+        {c.kind === 'instant' && c.status === 'confirmed' && !c.live && <span>{t.empty}</span>}
         {c.status === 'proposed' && c.proposedAt && <span>{t.offered}: {shortWords(new Date(c.proposedAt), tz, lang)}</span>}
       </Link>
       <div className="line-acts">
@@ -33,6 +34,7 @@ export function CallLine({ call: c, tz, day }: { call: CallItem; tz: string; day
           <button type="button" className="btn btn--small" onClick={() => setOpen('offer')}>{t.other}</button>
           <button type="button" className="btn btn--small btn--bare" onClick={() => setOpen('cancel')}>{t.decline}</button>
         </>}
+        {c.kind === 'instant' && c.status === 'confirmed' && !c.live && <button type="button" className="btn btn--small btn--bare" disabled={!!busy} data-busy={busy === 'end' || undefined} onClick={() => act('end', { id: c.id }, { ok: t.ended })}>{t.end}</button>}
         {c.status === 'confirmed' && <a className={`btn btn--small${c.live ? ' btn--main' : ''}`} href={`/r/${c.code}`}><Icon name="video" />{t.join}</a>}
       </div>
       {open === 'offer' && <Offer call={c} tz={tz} onClose={() => setOpen(null)} />}
