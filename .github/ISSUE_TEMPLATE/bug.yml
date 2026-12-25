@@ -1,0 +1,40 @@
+name: Something does not work
+description: A bug in the booking, the calls, the admin or the installation
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please look through [the known answers](https://github.com/FATHERYARIK/yason-call/blob/main/docs/troubleshooting.md) first. This page is public: remove links to rooms and bookings, addresses and keys from logs and pictures. Vulnerabilities go to the Security tab, not here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what you saw
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: From package.json, or the output of git rev-parse --short HEAD
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How it is installed
+      options: [Docker, Docker next to another web server, Without Docker, From source for development]
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: Safari on iPhone 15, iOS 19
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: docker compose logs --tail 100 app livekit
+      render: text

@@ -19,3 +19,13 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: node scripts/init.mjs https://localhost
+      - run: docker compose up -d --build --wait --wait-timeout 120
+      - run: curl -fsSk --retry 10 --retry-all-errors --retry-delay 2 https://localhost/api/health
+      - if: failure()
+        run: docker compose logs --tail 100

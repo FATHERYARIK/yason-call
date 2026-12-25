@@ -1,0 +1,12 @@
+# Docker on a server where another web server already holds ports 80 and 443: this service then listens only on the
+# server itself, and that web server passes requests to it. The example for nginx is next to this file: nginx.conf
+# Put this line into .env, and every "docker compose" command takes it into account:
+#   COMPOSE_FILE=docker-compose.yml:deploy/behind-nginx.yml
+services:
+  app:
+    ports: ["127.0.0.1:3000:3000"]
+  livekit:
+    ports: ["127.0.0.1:7880:7880"]
+  # its place is taken, so it is not started
+  caddy:
+    profiles: ["unused"]

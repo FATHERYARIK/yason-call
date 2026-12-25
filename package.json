@@ -1,8 +1,26 @@
 {
   "name": "yason-call",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Self-hosted booking page and video calls: your schedule, your logo, your server",
   "license": "MIT",
+  "author": "Yason Studio (https://yason.studio)",
+  "homepage": "https://github.com/FATHERYARIK/yason-call#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/FATHERYARIK/yason-call.git"
+  },
+  "bugs": "https://github.com/FATHERYARIK/yason-call/issues",
+  "keywords": [
+    "booking",
+    "scheduling",
+    "appointments",
+    "video-calls",
+    "livekit",
+    "webrtc",
+    "self-hosted",
+    "nextjs",
+    "sqlite"
+  ],
   "private": true,
   "type": "module",
   "engines": {
@@ -12,9 +30,10 @@
     "dev": "next dev",
     "build": "next build && node scripts/postbuild.mjs",
     "start": "node scripts/start.mjs",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "node --conditions=react-server --import tsx --test tests/*.test.ts",
-    "init": "node scripts/init.mjs"
+    "init": "node scripts/init.mjs",
+    "password": "node scripts/password.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",

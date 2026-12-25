@@ -1,5 +1,6 @@
 # First: node scripts/init.mjs https://call.example.com
 # Then:  docker compose up -d --build
+# Ports 80 and 443 are taken by another web server? See deploy/behind-nginx.yml
 name: yason-call
 
 services:
