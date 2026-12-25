@@ -108,7 +108,7 @@ export function WithMail({ text, mail }: { text: string; mail: string }) {
 
 /** A drop-down that looks the same everywhere and works from the keyboard like a native one. */
 export function Select<T extends string | number>({ value, options, onChange, label, id }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label?: string; id?: string }) {
-  const [open, setOpen] = useState(false), [at, setAt] = useState(0)
+  const [open, setOpen] = useState(false), [at, setAt] = useState(0), [place, setPlace] = useState<React.CSSProperties>()
   const root = useRef<HTMLDivElement>(null), list = useRef<HTMLUListElement>(null), btn = useRef<HTMLButtonElement>(null), uid = useId()
   const now = options.find((o) => o.value === value)
   const show = () => { setAt(Math.max(0, options.findIndex((o) => o.value === value))); setOpen(true) }
@@ -119,7 +119,14 @@ export function Select<T extends string | number>({ value, options, onChange, la
     document.addEventListener('pointerdown', away)
     return () => document.removeEventListener('pointerdown', away)
   }, [open])
-  useEffect(() => { if (open) list.current?.children[at]?.scrollIntoView({ block: 'nearest' }) }, [open, at])
+  // to the side with more room, and never past the edge of the dialog it is in: what sticks out there cannot be seen
+  useLayoutEffect(() => {
+    if (!open) return
+    const b = btn.current!.getBoundingClientRect(), box = root.current!.closest('.dlg-body')?.getBoundingClientRect(), under = Math.min(innerHeight, box?.bottom ?? innerHeight) - b.bottom - 12, over = b.top - Math.max(0, box?.top ?? 0) - 12, need = Math.min(300, list.current!.scrollHeight + 2), up = under < need && over > under
+    setPlace({ maxHeight: Math.max(96, Math.min(300, up ? over : under)), ...(up && { top: 'auto', bottom: 'calc(100% + 6px)' }) })
+    return () => setPlace(undefined)
+  }, [open])
+  useEffect(() => { if (place) list.current?.children[at]?.scrollIntoView({ block: 'nearest' }) }, [at, place]) // not before it has its place, or the dialog itself would be scrolled
   const key = (e: React.KeyboardEvent) => {
     const k = e.key
     if (!open) { if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(k)) { e.preventDefault(); show() } return }
@@ -138,7 +145,7 @@ export function Select<T extends string | number>({ value, options, onChange, la
       <button ref={btn} id={id} type="button" className="sel-btn" role="combobox" aria-haspopup="listbox" aria-expanded={open} aria-controls={uid} aria-label={label ? `${label}: ${now?.label ?? ''}` : undefined} aria-activedescendant={open ? `${uid}-${at}` : undefined} onClick={() => (open ? setOpen(false) : show())} onKeyDown={key}>
         <span>{now?.label ?? String(value)}</span><Icon name="down" />
       </button>
-      {open && <ul ref={list} id={uid} className="sel-list" role="listbox">{options.map((o, i) => <li key={o.value} id={`${uid}-${i}`} role="option" aria-selected={o.value === value} className={i === at ? 'is-active' : undefined} onPointerMove={() => setAt(i)} onClick={() => pick(i)}>{o.label}{o.value === value && <Icon name="check" />}</li>)}</ul>}
+      {open && <ul ref={list} id={uid} className="sel-list" role="listbox" style={place}>{options.map((o, i) => <li key={o.value} id={`${uid}-${i}`} role="option" aria-selected={o.value === value} className={i === at ? 'is-active' : undefined} onPointerMove={() => setAt(i)} onClick={() => pick(i)}>{o.label}{o.value === value && <Icon name="check" />}</li>)}</ul>}
     </div>
   )
 }

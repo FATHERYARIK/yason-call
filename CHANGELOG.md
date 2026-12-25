@@ -1,5 +1,18 @@
 # Changes
 
+## 1.4.0, 25 December 2026
+
+"I cannot hear you": help that anybody can follow.
+
+- Sound and camera is a new window: big rows with short names instead of drop-down lists, no doubles of the same device; a tap plays a bell on that device
+- "Do you hear the bell?" Yes or no: on a no the next device is tried, and at the end there is plain advice
+- A microphone shows a bar that moves with the voice, and says so when it hears nothing
+- The other side can be asked "do you hear me?"; the question comes up on their screen with two buttons
+- On an Android phone there is a loudspeaker button in the row, as in any call: loud or at the ear. A call starts loud when no headphones are connected
+- On Android the voices are started anew when the microphone is allowed: before, they could stay where nobody hears them
+- A microphone that gives no sound at all is noticed, and the chosen devices are kept for the next call
+- A drop-down list near the edge of a dialog is no longer cut off
+
 ## 1.3.0, 25 December 2026
 
 What people asked for after their first calls.

@@ -38,6 +38,7 @@ A booking page and video calls on your own server. People pick a free time, you 
 - Pictures can be moved: the small video goes anywhere, people trade places, next to a shared screen they stand on the side you like
 - Picture in picture: the call stays over other windows, with the buttons, while you work in another program
 - A bell when somebody joins, heard from another tab too
+- Help with the sound that anybody can follow: a test bell, a bar for the microphone, a loudspeaker button on Android, and a way to ask the other side "do you hear me?"
 - An easy way in: a name and one button; it is seen how many people are already there, and the camera can be checked before entering
 - The host can close the room, remove a person, end the call for everyone
 - An instant room by a link, without a booking

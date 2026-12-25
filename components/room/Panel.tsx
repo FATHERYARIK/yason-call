@@ -1,9 +1,8 @@
 'use client'
 
-import { useMediaDeviceSelect } from '@livekit/components-react'
-import type { Participant, Room } from 'livekit-client'
+import type { Participant } from 'livekit-client'
 import { useEffect, useRef, useState } from 'react'
-import { CopyButton, Dialog, Icon, Select, Switch, toast, useT } from '@/components/ui'
+import { CopyButton, Icon, Switch, toast, useT } from '@/components/ui'
 import { clock } from '@/lib/time'
 import { Face, useAboveKeyboard } from './bits'
 
@@ -75,14 +74,4 @@ export function Chat({ messages, busy, onSend }: { messages: Message[]; busy: bo
       </form>
     </>
   )
-}
-
-export function Devices({ room, onClose }: { room: Room; onClose: () => void }) {
-  const t = useT().room
-  return <Dialog title={t.devices} onClose={onClose}><Device room={room} kind="audioinput" label={t.mic} /><Device room={room} kind="videoinput" label={t.camera} /><Device room={room} kind="audiooutput" label={t.speaker} /></Dialog>
-}
-function Device({ room, kind, label }: { room: Room; kind: MediaDeviceKind; label: string }) {
-  const t = useT().room, { devices, activeDeviceId, setActiveMediaDevice } = useMediaDeviceSelect({ kind, room }), list = devices.filter((x) => x.deviceId)
-  if (!list.length) return kind === 'audiooutput' ? null : <div className="field"><span className="label">{label}</span><p className="hint">{kind === 'audioinput' ? t.noMic : t.noCam}</p></div>
-  return <div className="field"><span className="label">{label}</span><Select label={label} value={list.some((x) => x.deviceId === activeDeviceId) ? activeDeviceId : list[0].deviceId} options={list.map((x, i) => ({ value: x.deviceId, label: x.label || `${label} ${i + 1}` }))} onChange={(id) => void setActiveMediaDevice(id).catch(() => toast(t.busy, true))} /></div>
 }

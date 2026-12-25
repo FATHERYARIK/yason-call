@@ -34,6 +34,8 @@ First look into the logs: `docker compose logs --tail 100 app livekit caddy`, or
 - The web server does not pass `/rtc` to LiveKit with WebSocket support.
 - The network of one of you lets out only port 443. Try the mobile network.
 
+**One of you does not hear the other.** Press **Sound** in the call: a bell plays on one device after another until it is heard, and the microphone shows whether it hears the voice. From the **Microphone** tab the other side can be asked "do you hear me?". On an Android phone, browsers that came with it may lose the sound: open the link in Chrome.
+
 **The browser does not ask for the camera.** The page must be opened by `https://`. If access was refused once, the browser remembers it: click the icon to the left of the address and allow it.
 
 **The history does not show who came, and calls do not end by themselves.** LiveKit cannot tell the service about them. The address in `webhook` in `livekit.yaml` must be `http://app:3000/api/livekit` with Docker, `http://127.0.0.1:3000/api/livekit` without it.

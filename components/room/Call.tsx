@@ -8,9 +8,10 @@ import { Icon, post, useLang, useT } from '@/components/ui'
 import type { BrandView } from '@/lib/page'
 import { lengthWords } from '@/lib/time'
 import type { ErrorCode, ThemeChoice } from '@/lib/types'
-import { endSound, wakeSound } from './bits'
+import { wished } from './devices'
 import { Prejoin } from './Prejoin'
 import type { RoomView } from './RoomApp'
+import { endSound, wakeSound } from './sounds'
 import { Stage } from './Stage'
 
 /** a random name of this tab: after a reload it is the same person, in another tab another one */
@@ -29,8 +30,9 @@ export default function Call({ view, brand, theme }: { view: RoomView; brand: Br
   const d = useT(), t = d.room, lang = useLang()
   const [room] = useState(() => new Room({
     adaptiveStream: true, dynacast: true, // nobody is sent a bigger picture than they look at
-    videoCaptureDefaults: { resolution: VideoPresets.h720.resolution, facingMode: 'user' },
-    audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+    videoCaptureDefaults: { resolution: VideoPresets.h720.resolution, facingMode: 'user', ...wished('videoinput') },
+    audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, ...wished('audioinput') },
+    audioOutput: wished('audiooutput'),
     publishDefaults: { simulcast: true, screenShareEncoding: ScreenSharePresets.h1080fps15.encoding },
   }))
   const [step, setStep] = useState<'pre' | 'in' | 'over'>('pre'), [over, setOver] = useState<Over>('left'), [problem, setProblem] = useState(''), [busy, setBusy] = useState(false)

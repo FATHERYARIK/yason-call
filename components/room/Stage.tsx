@@ -1,14 +1,17 @@
 'use client'
 
 import { isTrackReference, RoomAudioRenderer, useChat, useConnectionQualityIndicator, useConnectionState, useIsSpeaking, useLocalParticipant, useRemoteParticipants, useStartAudio, useTracks, useVisualStableUpdate } from '@livekit/components-react'
-import { ConnectionQuality, ConnectionState, facingModeFromLocalTrack, RoomEvent, Track, type LocalVideoTrack, type Participant, type Room } from 'livekit-client'
+import { ConnectionQuality, ConnectionState, facingModeFromLocalTrack, RoomEvent, Track, type LocalTrackPublication, type LocalVideoTrack, type Participant, type Room } from 'livekit-client'
 import { useEffect, useRef, useState } from 'react'
 import { CopyButton, Dialog, Icon, post, toast, useNow, useT, type IconName } from '@/components/ui'
 import type { MicState } from './Call'
-import { chime, Ctl, Face, keyWords, useAwake, useKeys, useMedia } from './bits'
-import { Chat, Devices, isHost, Panel, People } from './Panel'
+import { Ctl, Face, keyWords, useAwake, useKeys, useMedia } from './bits'
+import { android, forget, useWays } from './devices'
+import { Chat, isHost, Panel, People } from './Panel'
 import { Mini, usePip } from './pip'
 import type { RoomView } from './RoomApp'
+import { Sound, SoundNews, type SoundView } from './Sound'
+import { chime } from './sounds'
 import { Faces, Floating, Grid, Screen, Share, Tile, type Side } from './Tile'
 
 /**
@@ -21,10 +24,12 @@ export function Stage({ view, room, mic, onMic }: { view: RoomView; room: Room; 
   const cams = useTracks([{ source: Track.Source.Camera, withPlaceholder: true }], { onlySubscribed: false }), screens = useTracks([Track.Source.ScreenShare])
   const { chatMessages, send, isSending } = useChat()
   const small = useMedia('(max-width: 980px), (max-height: 480px)'), touch = useMedia('(pointer: coarse)'), tall = useMedia('(orientation: portrait)'), low = useMedia('(max-height: 480px)'), full = useFull(), pip = usePip((view.isHost ? view.title : view.host) || t.instant)
-  const [panel, setPanel] = useState<'chat' | 'people' | null>(null), [shut, setShut] = useState(false), [open, setOpen] = useState<'devices' | 'leave' | 'more' | null>(null), [removing, setRemoving] = useState<Participant | null>(null)
+  const [panel, setPanel] = useState<'chat' | 'people' | null>(null), [shut, setShut] = useState(false), [open, setOpen] = useState<'leave' | 'more' | null>(null), [snd, setSnd] = useState<SoundView | null>(null), [removing, setRemoving] = useState<Participant | null>(null)
   const [swap, setSwap] = useState(false), [quiet, setQuiet] = useState(false), [read, setRead] = useState(0), [locked, setLocked] = useState(view.locked), [met, setMet] = useState(false)
   const [spot, setSpot] = useState({ x: 1, y: 1 }), [order, setOrder] = useState<string[]>([]), [wanted, setWanted] = useState<Side>('right') // where the pictures have been put
   const from = useRef(Date.now()), main = useRef<HTMLElement>(null), opener = useRef<HTMLElement | null>(null), heard = useRef(0)
+
+  const ways = useWays(room), voices = useVoices(room)
 
   useAwake()
   useEffect(() => { if (others.length) setMet(true) }, [others.length])
@@ -44,10 +49,13 @@ export function Stage({ view, room, mic, onMic }: { view: RoomView; room: Room; 
     if (kind === 'mic') { if (mic === 'asking') return; onMic() } // the browser is already asking
     try {
       if (kind === 'mic') await self.setMicrophoneEnabled(!self.isMicrophoneEnabled); else await self.setCameraEnabled(!self.isCameraEnabled)
-    } catch (e) { toast((e as Error).name === 'NotAllowedError' ? t.denied : (e as Error).name === 'NotReadableError' ? t.busy : kind === 'mic' ? t.noMic : t.noCam, true) }
+    } catch (e) { forget(kind === 'mic' ? 'audioinput' : 'videoinput'); toast((e as Error).name === 'NotAllowedError' ? t.denied : (e as Error).name === 'NotReadableError' ? t.busy : kind === 'mic' ? t.noMic : t.noCam, true) }
   }
   useKeys({ KeyD: () => void media('mic'), KeyE: () => void media('cam') }, pip.win)
   const share = async () => { try { await self.setScreenShareEnabled(!self.isScreenShareEnabled, { audio: true, selfBrowserSurface: 'exclude' }) } catch { /* the choice of a window was closed */ } }
+  // a phone has one button for it, as in any call: loud or at the ear. With headphones there is more to choose from
+  const pair = ways.pair, loud = !!pair && ways.used.id === pair.loud
+  const speaker = async () => { if (!pair) return setSnd({ tab: 'hear' }); const ok = await ways.pick(loud ? pair.ear : pair.loud); toast(ok ? (loud ? t.atEar : t.isLoud) : t.busy, !ok) }
   const flip = async () => {
     const track = me.cameraTrack?.track as LocalVideoTrack | undefined
     if (!track) return
@@ -75,7 +83,7 @@ export function Stage({ view, room, mic, onMic }: { view: RoomView; room: Room; 
   const trade = (a: string, b: string) => setOrder(row.map((id) => (id === a ? b : id === b ? a : id)))
   const sides: Side[] = small && tall ? ['bottom', 'top'] : low ? ['right', 'left'] : ['right', 'left', 'top', 'bottom'], side = sides.includes(wanted) ? wanted : sides[0], few = useVisualStableUpdate(theirs, 4).slice(0, 4)
   const unread = panel === 'chat' ? 0 : chatMessages.slice(read).filter((m) => !m.from?.isLocal).length, weak = useConnectionQualityIndicator({ participant: self }).quality
-  const canShare = typeof navigator.mediaDevices?.getDisplayMedia === 'function' && !touch, pair = !shown && theirs.length === 1, big = pair ? (swap && mine ? mine : theirs[0]) : mine
+  const canShare = typeof navigator.mediaDevices?.getDisplayMedia === 'function' && !touch, duo = !shown && theirs.length === 1, big = duo ? (swap && mine ? mine : theirs[0]) : mine
   const [title, text] = met ? [t.aloneAgain, t.aloneAgainText] : view.isHost ? [t.waitGuest, view.kind === 'booking' ? t.waitGuestBooked : t.waitGuestText] : [t.waitHost(view.host), t.waitHostText]
   const inert = small && !!panel && !shut, Info = small ? 'header' : 'div'
 
@@ -94,13 +102,13 @@ export function Stage({ view, room, mic, onMic }: { view: RoomView; room: Room; 
   const camBtn = <Ctl icon={me.isCameraEnabled ? 'video' : 'videoOff'} off={!me.isCameraEnabled} pressed={me.isCameraEnabled} label={t.camera} title={`${me.isCameraEnabled ? t.camOn : t.camOffBtn} (${keyWords('E')})`} onClick={() => media('cam')} />
   return (
     <div className={`rm dark${small ? ' is-small' : ''}${quiet && small ? ' is-quiet' : ''}`}>
-      <RoomAudioRenderer />
+      <RoomAudioRenderer key={voices} />
       {small && info}
       <main className="rm-main" ref={main} inert={inert} onClick={(e) => { if (small && touch && !(e.target as HTMLElement).closest('button')) setQuiet(!quiet) }}>
         {shown ? <Share screen={<Screen at={shown} />} items={items} sides={sides} side={side} onSide={setWanted} onSwap={trade} />
           : theirs.length > 1 ? <div className="rm-in"><Grid n={items.length}><Faces items={items} onSwap={trade} /></Grid></div>
           : big && <div className="fit fit--face">{tile(big)}</div>}
-        {pair && mine && <Floating label={t.swap} hint={t.swapHint} spot={spot} onSpot={setSpot} onClick={() => setSwap(!swap)}><Tile at={swap ? theirs[0] : mine} photo={photo(swap ? theirs[0].participant : self)} /></Floating>}
+        {duo && mine && <Floating label={t.swap} hint={t.swapHint} spot={spot} onSpot={setSpot} onClick={() => setSwap(!swap)}><Tile at={swap ? theirs[0] : mine} photo={photo(swap ? theirs[0].participant : self)} /></Floating>}
         {!theirs.length && (
           <div className="rm-in rm-wait"><div className="rm-card" role="status">
             {!view.isHost && !met && <Face name={view.host || '?'} photo={view.photo} />}
@@ -108,12 +116,12 @@ export function Stage({ view, room, mic, onMic }: { view: RoomView; room: Room; 
             {view.isHost && !met && <CopyButton text={view.link} label={t.copyLink} className="btn btn--main" />}
           </div></div>
         )}
-        <div className="rm-news">
+        <SoundNews room={room} others={others} ready={sound.canPlayAudio && mic !== 'asking'} isHost={view.isHost} open={!!snd} onOpen={(v) => { setOpen(null); setSnd(v) }}>
           {(state === ConnectionState.Reconnecting || state === ConnectionState.SignalReconnecting) && <p className="rm-note" role="status"><span className="spin" />{t.reconnecting}</p>}
           {mic && !me.isMicrophoneEnabled && <div className="rm-note" role="status"><Icon name="micOff" /><span>{mic === 'asking' ? t.askMic : t.unheard}</span>{mic === 'none' && <button type="button" className="btn btn--main btn--small" onClick={() => media('mic')}>{t.micOff}</button>}</div>}
           {me.isScreenShareEnabled && <div className="rm-note"><Icon name="screen" /><span>{t.youShare}</span><button type="button" className="btn btn--red-solid btn--small" onClick={share}>{t.shareStop}</button></div>}
           {!sound.canPlayAudio && <button type="button" className="btn btn--main btn--big" onClick={sound.mergedProps.onClick}><Icon name="sound" />{t.tapSound}</button>}
-        </div>
+        </SoundNews>
       </main>
 
       {panel && (
@@ -128,6 +136,7 @@ export function Stage({ view, room, mic, onMic }: { view: RoomView; room: Room; 
         <div className="dock">
           {micBtn}{camBtn}
           {!small && canShare && <Ctl icon="screen" on={me.isScreenShareEnabled} pressed={me.isScreenShareEnabled} label={t.screenBtn} title={me.isScreenShareEnabled ? t.shareStop : t.share} onClick={share} />}
+          {small && <Ctl icon="sound" on={loud} pressed={pair ? loud : undefined} label={pair ? t.loudBtn : t.soundBtn} title={pair ? t.loud : t.devices} onClick={speaker} />}
           {small && chat}
           {small && <Ctl icon="more" label={t.more} onClick={() => setOpen('more')} />}
           <Ctl icon="phone" end label={t.leave} onClick={leave} />
@@ -135,7 +144,7 @@ export function Stage({ view, room, mic, onMic }: { view: RoomView; room: Room; 
         {!small && <div className="rm-side">
           <Ctl icon="people" on={panel === 'people' && !shut} pressed={panel === 'people' && !shut} label={`${t.people} ${others.length + 1}`} onClick={() => show('people')} />
           {chat}
-          <Ctl icon="gear" label={t.settings} title={t.devices} onClick={() => setOpen('devices')} />
+          <Ctl icon="sound" label={t.soundBtn} title={t.devices} onClick={() => setSnd({ tab: 'hear' })} />
           {pip.can && <Ctl icon="pip" on={pip.on} pressed={pip.on} label={t.pip} title={t.pipTitle} onClick={mini} />}
           {document.fullscreenEnabled && <Ctl icon={full ? 'shrink' : 'expand'} label={full ? t.fullOff : t.fullBtn} title={t.full} onClick={fullScreen} />}
         </div>}
@@ -154,11 +163,11 @@ export function Stage({ view, room, mic, onMic }: { view: RoomView; room: Room; 
         </Mini>
       )}
 
-      {open === 'devices' && <Devices room={room} onClose={() => setOpen(null)} />}
+      {snd && <Sound room={room} ways={ways} view={snd} others={others} onMic={() => media('mic')} onClose={() => setSnd(null)} />}
       {open === 'more' && (
         <Dialog title={t.more} onClose={() => setOpen(null)}>
           <div className="menu">
-            <Row icon="gear" label={t.devices} onClick={() => setOpen('devices')} />
+            <Row icon="sound" label={t.devices} onClick={() => { setOpen(null); setSnd({ tab: 'hear' }) }} />
             <Row icon="people" label={t.people} onClick={() => { setOpen(null); show('people') }} />
             {canShare && <Row icon="screen" label={me.isScreenShareEnabled ? t.shareStop : t.share} onClick={() => { setOpen(null); void share() }} />}
             {pip.can && <Row icon="pip" label={pip.on ? t.pipOff : t.pipRow} onClick={() => { setOpen(null); mini() }} />}
@@ -192,6 +201,23 @@ const Row = ({ icon, label, onClick }: { icon: IconName; label: string; onClick:
 function Timer({ from }: { from: number }) {
   const now = useNow(1), s = now ? Math.max(0, Math.floor((now - from) / 1000)) : 0, two = (n: number) => String(n).padStart(2, '0')
   return <span className="num">{`${s >= 3600 ? `${Math.floor(s / 3600)}:` : ''}${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`}</span>
+}
+
+/**
+ * Android settles where a sound is heard when it starts. The voices that began before the microphone was allowed would stay
+ * on the old way and may not be heard at all, so they are started anew: when the microphone comes and when it is changed.
+ */
+function useVoices(room: Room) {
+  const [n, set] = useState(0)
+  useEffect(() => {
+    if (!android()) return
+    let wait: ReturnType<typeof setTimeout>
+    const anew = () => { clearTimeout(wait); wait = setTimeout(() => set((x) => x + 1), 400) }
+    const came = (p: LocalTrackPublication) => { if (p.source === Track.Source.Microphone) anew() }, changed = (kind: MediaDeviceKind) => { if (kind === 'audioinput') anew() }
+    room.on(RoomEvent.LocalTrackPublished, came); room.on(RoomEvent.ActiveDeviceChanged, changed)
+    return () => { clearTimeout(wait); room.off(RoomEvent.LocalTrackPublished, came); room.off(RoomEvent.ActiveDeviceChanged, changed) }
+  }, [room])
+  return n
 }
 
 function useFull() {

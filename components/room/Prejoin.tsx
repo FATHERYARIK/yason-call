@@ -1,17 +1,17 @@
 'use client'
 
-import { createLocalAudioTrack, createLocalTracks, createLocalVideoTrack, LocalAudioTrack, LocalVideoTrack, MediaDeviceFailure, type Room } from 'livekit-client'
+import { createLocalTracks, createLocalVideoTrack, LocalAudioTrack, LocalVideoTrack, MediaDeviceFailure, type Room } from 'livekit-client'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { People } from '@/components/People'
 import { Icon, useT } from '@/components/ui'
 import { LIMITS } from '@/lib/types'
 import { Face } from './bits'
+import { keep, loudly, takeMic } from './devices'
 import type { Media } from './Call'
 import type { RoomView } from './RoomApp'
 
 type Trouble = 'denied' | 'busy' | 'none' | ''
 const trouble = (e: unknown): Trouble => { const f = MediaDeviceFailure.getFailure(e); return f === MediaDeviceFailure.PermissionDenied ? 'denied' : f === MediaDeviceFailure.DeviceInUse ? 'busy' : 'none' }
-const keep = (key: string, value: string) => { try { localStorage.setItem(key, value) } catch { /* blocked storage */ } }
 
 /**
  * The way in: a name and a button, nothing to work out. The microphone is wanted from the start, the browser asks for it
@@ -61,7 +61,7 @@ export function Prejoin({ view, room, busy, problem, onJoin }: { view: RoomView;
     const n = name.trim()
     if (!n) { setNameErr(true); input.current?.focus(); return }
     if (!view.isHost) keep('call-name', n)
-    if (mic) audio.current ??= createLocalAudioTrack({ ...room.options.audioCaptureDefaults }).catch(() => null)
+    if (mic) audio.current = (audio.current ?? takeMic(room)).then((a) => a && loudly(a, room))
     joined.current = true
     onJoin(n, { video: cam.current, audio: audio.current })
   }
