@@ -30,11 +30,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
       - run: node scripts/init.mjs https://localhost
-      # a runner sometimes keeps port 443 busy for a moment: said who held it, tried once more
+      # a program of the runner itself may hold port 443 on 127.0.0.2: here Caddy takes its ports on 127.0.0.1 only
       - run: |
+          printf 'services:\n  caddy:\n    ports: !override ["127.0.0.1:80:80", "127.0.0.1:443:443"]\n' > docker-compose.override.yml
           docker compose build
-          docker compose up -d --wait --wait-timeout 120 && exit 0
-          sudo ss -ltnp '( sport = :80 or sport = :443 )'; sleep 15
           docker compose up -d --wait --wait-timeout 120
       - run: curl -fsSk --retry 10 --retry-all-errors --retry-delay 2 https://localhost/api/health
       # the video server answers through the web server, and lets nobody in without a pass
