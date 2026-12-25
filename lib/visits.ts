@@ -1,6 +1,6 @@
 import 'server-only'
 import type { WebhookEvent } from 'livekit-server-sdk'
-import { callByCode, callById, note } from './calls'
+import { callByCode, callById, note, remove } from './calls'
 import { all, insert, one, run, tx, update } from './db'
 import { HOST_IDENTITY, guestIdentity } from './keys'
 import { toHost } from './letters'
@@ -63,6 +63,11 @@ export async function endForAll(c: CallRow) {
     else if (now.status === 'confirmed' && now.kind === 'instant') update('calls', c.id, { status: 'noshow' })
     note(c.id, 'host', 'ended')
   })
+}
+/** A deleted call takes its room along: without its row nothing would ever close the room, and nobody could be shown out of it. */
+export async function erase(c: CallRow) {
+  remove(c.id)
+  if (livekitReady()) await rooms().deleteRoom(c.code).catch(() => null)
 }
 /** Removed means the room is closed to newcomers too: otherwise the same person comes back from another tab. */
 export async function kick(c: CallRow, identity: string) {

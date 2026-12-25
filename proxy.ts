@@ -44,8 +44,13 @@ export function proxy(req: NextRequest) {
   res.headers.set('Permissions-Policy', path.startsWith('/r/') ? 'camera=(self), microphone=(self), display-capture=(self), geolocation=()' : 'camera=(), microphone=(), display-capture=(), geolocation=()')
   if (!embed) res.headers.set('X-Frame-Options', 'DENY')
   if (path !== '/') res.headers.set('X-Robots-Tag', 'noindex, nofollow')
-  if (HTTPS) res.headers.set('Strict-Transport-Security', 'max-age=31536000')
+  if (HTTPS) {
+    res.headers.set('Strict-Transport-Security', 'max-age=31536000')
+    // a site that opened this page in a window of its own gets no hold of that window
+    if (!embed) res.headers.set('Cross-Origin-Opener-Policy', 'same-origin')
+  }
   return res
 }
 
-export const config = { matcher: ['/((?!api/|_next/|files/|embed\\.js|icon\\.svg|touch\\.png|share\\.png|robots\\.txt|favicon\\.ico).*)'] }
+// the files by their whole names: "/embed.js/x" is a page like any other (not found) and gets the headers too
+export const config = { matcher: ['/((?!api/|_next/|files/|(?:embed\\.js|icon\\.svg|touch\\.png|share\\.png|robots\\.txt|favicon\\.ico)$).*)'] }

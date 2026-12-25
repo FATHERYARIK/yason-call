@@ -125,7 +125,7 @@ function Access({ sso }: { sso: string }) {
   const a = useA(), t = a.settings, { act, busy } = useAct(), [f, setF] = useState({ old: '', next: '' }), [bad, setBad] = useState(''), d = useT()
   return (
     <>
-      <section className="card pad"><form className="col" onSubmit={async (e) => { e.preventDefault(); setBad(''); const r = await act('password', f, { ok: sso ? t.changedShared : t.changed, quiet: ['login', 'password', 'many'] }); if (r.ok) setF({ old: '', next: '' }); else setBad(r.error === 'login' ? t.badOld : d.errors[r.error]) }}>
+      <section className="card pad"><form className="col" onSubmit={async (e) => { e.preventDefault(); setBad(''); const r = await act('password', f, { ok: sso ? t.changedShared : t.changed, quiet: ['login', 'password', 'easy', 'many'] }); if (r.ok) setF({ old: '', next: '' }); else setBad(r.error === 'login' ? t.badOld : d.errors[r.error]) }}>
         <h2>{t.password}</h2><Input label={t.old} type="password" autoComplete="current-password" required value={f.old} onChange={(old) => setF({ ...f, old })} /><Input label={t.fresh} hint={a.setup.passwordHint} type="password" autoComplete="new-password" minLength={10} required value={f.next} onChange={(next) => setF({ ...f, next })} />
         {bad && <p className="note note--red" role="alert">{bad}</p>}<button className="btn btn--main" style={{ alignSelf: 'start' }} disabled={!!busy} data-busy={busy || undefined}>{a.save}</button></form></section>
       <section className="card pad"><h2>{t.adminLang}</h2><div className="acts"><LangSwitch langs={LANGS} /></div></section>

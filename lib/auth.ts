@@ -6,13 +6,13 @@ import { insert, one, run, tx } from './db'
 import { HTTPS } from './env'
 import { same, sha256 } from './keys'
 import { allow, clientIp, forget } from './limits'
-import { crowded, foreign, hashPassword, passwordOk } from './password'
+import { crowded, easy, foreign, hashPassword, passwordOk } from './password'
 import { EMAIL_RE } from './settings'
 import { ssoOn } from './sso'
 import type { ErrorCode } from './types'
 
 /** One owner. Sessions live in the database (hashed), so signing out really ends them, on one device or on all. */
-const DAYS = 30
+const DAYS = 30, LONGEST = 90 // a session lives on while it is used, but the password is asked for again at least every three months
 // __Host-: only this exact host can set it; a neighbour subdomain cannot plant a cookie. Plain http cannot carry the prefix.
 export const SESSION_COOKIE = HTTPS ? '__Host-session' : 'session'
 export const MIN_PASSWORD = 10
@@ -25,9 +25,9 @@ export async function currentUser(): Promise<User | null> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value
   if (!token || token.length > 100) return null
   const id = sha256(token), now = Date.now()
-  const s = one<User & { seenAt: number; until: number | null }>('SELECT u.id, u.email, s.seenAt, s.until FROM sessions s JOIN users u ON u.id = s.userId WHERE s.id = ? AND s.expiresAt > ? AND (s.until IS NULL OR s.until > ?)', [id, now, now])
+  const s = one<User & { createdAt: number; seenAt: number; until: number | null }>('SELECT u.id, u.email, s.createdAt, s.seenAt, s.until FROM sessions s JOIN users u ON u.id = s.userId WHERE s.id = ? AND s.expiresAt > ? AND (s.until IS NULL OR s.until > ?)', [id, now, now])
   if (!s) return null
-  if (now - s.seenAt > 36e5) run('UPDATE sessions SET seenAt = ?, expiresAt = ? WHERE id = ?', [now, Math.min(now + DAYS * 864e5, s.until ?? Infinity), id])
+  if (now - s.seenAt > 36e5) run('UPDATE sessions SET seenAt = ?, expiresAt = ? WHERE id = ?', [now, Math.min(now + DAYS * 864e5, s.createdAt + LONGEST * 864e5, s.until ?? Infinity), id])
   return { id: s.id, email: s.email }
 }
 /** At the top of every admin page. Actions and routes check with currentUser and answer with an error. */
@@ -42,12 +42,13 @@ async function startSession(userId: number, shared?: Shared | null) {
   const token = randomBytes(32).toString('base64url'), now = Date.now()
   run('DELETE FROM sessions WHERE expiresAt < ?', [now])
   insert('sessions', { id: sha256(token), userId, createdAt: now, seenAt: now, expiresAt: Math.min(now + DAYS * 864e5, shared?.until ?? Infinity), sso: shared?.sso ?? null, until: shared?.until ?? null, agent: ((await headers()).get('user-agent') ?? '').slice(0, 300) })
-  ;(await cookies()).set(SESSION_COOKIE, token, { httpOnly: true, secure: HTTPS, sameSite: 'lax', path: '/', maxAge: DAYS * 86400 })
+  ;(await cookies()).set(SESSION_COOKIE, token, { httpOnly: true, secure: HTTPS, sameSite: 'lax', path: '/', maxAge: (shared ? DAYS : LONGEST) * 86400 })
+  console.log(`[login] in${shared ? ' by the shared sign-in' : ''} ip=${clientIp(await headers())}`)
 }
 /** true = it was the owner who signed out, not a stranger's empty request */
 export async function endSession(everywhere = false) {
   const jar = await cookies(), token = jar.get(SESSION_COOKIE)?.value, u = await currentUser()
-  if (u && everywhere) run('DELETE FROM sessions WHERE userId = ?', [u.id])
+  if (u && everywhere) { run('DELETE FROM sessions WHERE userId = ?', [u.id]); console.log(`[login] every session ended ip=${clientIp(await headers())}`) }
   if (token) run('DELETE FROM sessions WHERE id = ?', [sha256(token)])
   jar.set(SESSION_COOKIE, '', { httpOnly: true, secure: HTTPS, sameSite: 'lax', path: '/', maxAge: 0 })
   return !!u
@@ -78,12 +79,14 @@ export async function signIn(email: string, password: string): Promise<ErrorCode
 export async function changePassword(user: User, old: string, next: string): Promise<ErrorCode | null> {
   if (!allow(`password:${user.id}`, 10, 15)) return 'many'
   const row = one<{ password: string }>('SELECT password FROM users WHERE id = ?', [user.id])
-  if (!row || !(await passwordOk(old.slice(0, 512), row.password))) return 'login'
+  if (!row || !(await passwordOk(old.slice(0, 512), row.password))) { console.warn(`[password] refused ip=${clientIp(await headers())}`); return 'login' }
   if (next.length < MIN_PASSWORD || next.length > 512) return 'password'
+  if (easy(next, user.email)) return 'easy'
   const hash = await hashPassword(next)
   // this browser stays signed in, and by the same right as before
   const token = (await cookies()).get(SESSION_COOKIE)?.value ?? '', now = one<{ sso: string | null; until: number | null }>('SELECT sso, until FROM sessions WHERE id = ?', [sha256(token)])
   tx(() => { run('UPDATE users SET password = ? WHERE id = ?', [hash, user.id]); run('DELETE FROM sessions WHERE userId = ?', [user.id]) })
+  console.log(`[password] changed ip=${clientIp(await headers())}`)
   await startSession(user.id, now?.sso && now.until ? { sso: now.sso, until: now.until } : null)
   return null
 }
@@ -107,6 +110,7 @@ export async function createOwner(code: string, email: string, password: string)
   const mail = email.trim().toLowerCase()
   if (!EMAIL_RE.test(mail) || mail.length > 254) return 'email'
   if (password.length < MIN_PASSWORD || password.length > 512) return 'password'
+  if (easy(password, mail)) return 'easy'
   const hash = await hashPassword(password)
   const id = tx(() => (hasUser() ? 0 : insert('users', { email: mail, password: hash, createdAt: Date.now() })))
   if (!id) return 'state'

@@ -1,5 +1,20 @@
 # Changes
 
+## 1.1.1, 25 December 2026
+
+A security review by the OWASP Top 10. Nothing was found that lets a stranger in or shows somebody else's booking; what could be stronger, now is. Updating is recommended.
+
+- nodemailer 11.2.0: a hostile mail server could freeze the service with one answer
+- A flood of requests from many addresses no longer costs the server processor time
+- Passwords that are guessed first (keyboard rows, common words, the login itself) are not taken; a session lasts three months at most, then the password is asked for again
+- The log tells about sign-ins, changed passwords and refused attempts, with the address they came from
+- The daily limits see one Gmail mailbox behind all spellings with dots
+- Invisible characters are taken out of what guests type, and links written with dots of other scripts are taken apart in names
+- Deleting a call closes its room, even with people inside
+- Pages get `Cross-Origin-Opener-Policy`, answers of the API their own strict `Content-Security-Policy`
+- In Docker the video server and Caddy run without the system rights they do not need
+- Every change is checked by CodeQL, `npm audit` and package signatures; the actions in CI are fixed by commit
+
 ## 1.1.0, 25 December 2026
 
 - Your own icon of the tab and picture for links; without them both are made from the accent colour and the logo

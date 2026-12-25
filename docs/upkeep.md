@@ -101,6 +101,8 @@ sudo journalctl -f -u yason-call -u livekit    # without Docker
 
 `https://call.example.com/api/health` answers `{"ok":true}` while the service works: give this address to your monitoring.
 
+Sign-ins are in the log too: `[login] in`, `[login] failed`, `[password] changed`, `[password] refused`, each with the address it came from. Many failures from one address are cut off by the service itself.
+
 ## Removing
 
 `docker compose down` stops the service and keeps the data. `docker compose down -v` deletes the data as well, for good.

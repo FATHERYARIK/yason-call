@@ -59,13 +59,26 @@ test('a repeated submit returns the same booking', () => {
 
 test('what is not accepted', () => {
   const bad: [Partial<BookingInput>, ErrorCode][] = [
-    [{ name: '' }, 'name'], [{ name: 'Win at http://spam.ru' }, 'name'], [{ name: 'Бонус 5000 на казино.рф' }, 'name'], [{ name: 'www.casino' }, 'name'], [{ name: '12345' }, 'name'], [{ name: 'я'.repeat(81) }, 'name'],
+    [{ name: '' }, 'name'], [{ name: 'Win at http://spam.ru' }, 'name'], [{ name: 'Бонус 5000 на казино.рф' }, 'name'], [{ name: 'www.casino' }, 'name'], [{ reqId: ['a'.repeat(20)] as unknown as string }, 'invalid'], [{ name: '12345' }, 'name'], [{ name: 'я'.repeat(81) }, 'name'],
     [{ email: 'no' }, 'email'], [{ email: 'a@b.ru\nBcc: x@y.ru' }, 'email'], [{ email: 'a b@c.ru' }, 'email'], [{ phone: '' }, 'phone'], [{ phone: '123' }, 'phone'], [{ phone: '+7 900 abc' }, 'phone'],
     [{ channel: '' }, 'channel'], [{ channel: 'max' }, 'channel'], [{ comment: ' ' }, 'comment'], [{ consent: false }, 'consent'], [{ duration: 45 }, 'time'], [{ start: 1.5 }, 'time'], [{ start: Date.now() - DAY }, 'taken'], [{ reqId: 'short' }, 'invalid'],
   ]
   for (const [o, want] of bad) code(want, () => calls.book(form(o)))
   assert.equal(one<{ n: number }>('SELECT count(*) n FROM calls')!.n, 0)
   putSection('schedule', { open: false }); code('closed', () => calls.book(form()))
+})
+
+test('nothing hidden in what is typed: no second line in a calendar, no link in a name', () => {
+  const c = calls.book(form({ name: 'Анна\u2028ATTACH:x\u0085\u2066Петрова', comment: 'раз\u2028два\u0085три\u202eчетыре' }))
+  assert.equal(c.name, 'Анна ATTACH:x Петрова'); assert.equal(c.comment, 'раз\nдва\nтри четыре')
+  for (const m of mails(c.id)) assert.ok(!/[\u0080-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/.test(m.ics! + m.body + m.subject))
+  for (const dot of ['.', '\u3002', '\uff0e', '\uff61']) assert.equal(calls.book(form({ name: `Казино${dot}рф`, email: `a${dot.charCodeAt(0)}@example.com` })).name, 'Казино. рф')
+})
+
+test('one mailbox, however its address is written', () => {
+  for (const [a, b] of [['anna+1@example.com', 'anna@example.com'], ['a.n.n.a+x@gmail.com', 'anna@gmail.com'], ['an.na@googlemail.com', 'anna@gmail.com'], ['an.na@example.com', 'an.na@example.com'], ['', '']]) assert.equal(calls.mailbox(a), b)
+  for (const email of ['anna@gmail.com', 'a.nna@gmail.com', 'an.na+1@googlemail.com']) calls.book(form({ email }))
+  code('many', () => calls.book(form({ email: 'ann.a@gmail.com' })))
 })
 
 test('phones', () => {
@@ -166,6 +179,12 @@ test('the guest moves and cancels', () => {
   assert.ok(calls.free(getSettings(), 30).includes(at))
   code('state', () => calls.cancel(c.id, 'guest', '')); code('state', () => calls.guestMove(c.id, at))
   code('notFound', () => calls.cancel(999, 'guest', ''))
+})
+
+test('a move to something that is not a time', () => {
+  const c = calls.book(form())
+  for (const at of [NaN, Infinity, 1.5, 9e15, -9e15]) assert.throws(() => calls.guestMove(c.id, at), (e: { code?: string }) => e.code === 'time' || e.code === 'taken')
+  assert.equal(get(c.id).startsAt, c.startsAt)
 })
 
 test('reminders: once each, none right after booking', () => {

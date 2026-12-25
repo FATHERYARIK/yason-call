@@ -46,14 +46,15 @@ const isFree = (s: Settings, at: number, duration: number, except = 0) => free(s
 export const clash = (at: number, len: number, except = 0) => busy(Date.now(), except).some((b) => at < b.end && at + len > b.start)
 
 // ── what guests type ──
-const line = (v: unknown, max: number) => (typeof v === 'string' ? v.normalize('NFC').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max + 1) : '')
-const text = (v: unknown, max: number) => (typeof v === 'string' ? v.normalize('NFC').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/\n{4,}/g, '\n\n\n').trim().slice(0, max) : '')
+// control and invisible characters go: some programs take U+0085 or U+2028 for a new line, and a calendar file is made of lines
+const line = (v: unknown, max: number) => (typeof v === 'string' ? v.normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max + 1) : '')
+const text = (v: unknown, max: number) => (typeof v === 'string' ? v.normalize('NFC').replace(/\r\n?|[\u0085\u2028\u2029]/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u202a-\u202e\u2060-\u206f\ufeff]/g, ' ').replace(/\n{4,}/g, '\n\n\n').trim().slice(0, max) : '')
 /**
  * A name goes into a letter to an address the visitor typed: with links in it the form would send spam for free.
  * "J.Smith" is a name and "casino.com" is not, so a dot gets its space instead: the first only gains from it, and no
- * mail program makes a link of the second.
+ * mail program makes a link of the second. The dots of other scripts lead to a site just as well.
  */
-const cleanName = (v: unknown) => line(v, LIMITS.name).replace(/\.(?=[\p{L}\d])/gu, '. ')
+const cleanName = (v: unknown) => line(v, LIMITS.name).replace(/[.\u3002\uff0e\uff61](?=[\p{L}\d])/gu, '. ')
 const nameOk = (s: string) => s.length >= 2 && s.length <= LIMITS.name && !/:\/|www\.|[<>/\\@]|\d{3}/i.test(s) && /\p{L}/u.test(s)
 export function cleanPhone(v: unknown): string {
   const raw = line(v, LIMITS.phone)
@@ -64,8 +65,11 @@ export function cleanPhone(v: unknown): string {
   return wholePhone(d)
 }
 export const cleanEmail = (v: unknown) => { const e = line(v, LIMITS.email).toLowerCase(); return e.length <= LIMITS.email && EMAIL_RE.test(e) ? e : '' }
-/** the mailbox letters really come to: anna+1@ and anna+2@ are one */
-export const mailbox = (email: string) => email.replace(/\+[^@]*(?=@)/, '')
+/** the mailbox letters really come to: anna+1@ and anna+2@ are one, and Gmail does not look at dots */
+export function mailbox(email: string) {
+  const at = email.lastIndexOf('@'), name = email.slice(0, Math.max(0, at)).replace(/\+.*$/, ''), host = email.slice(at + 1)
+  return at < 0 ? email : /^(gmail|googlemail)\.com$/.test(host) ? `${name.replace(/\./g, '')}@gmail.com` : `${name}@${host}`
+}
 export const cleanReason = (v: unknown) => text(v, LIMITS.reason)
 
 function checkGuest(s: Settings, i: BookingInput) {
@@ -104,7 +108,7 @@ const uniqueCode = () => { for (;;) { const c = newCode(); if (!callByCode(c)) r
 export function book(i: BookingInput): CallRow {
   const s = getSettings(), now = Date.now()
   if (!s.schedule.open) no('closed')
-  if (!/^[\w-]{16,64}$/.test(i.reqId ?? '')) no('invalid')
+  if (typeof i.reqId !== 'string' || !/^[\w-]{16,64}$/.test(i.reqId)) no('invalid')
   const g = checkGuest(s, i)
   const c = tx(() => {
     const again = one<CallRow>('SELECT * FROM calls WHERE reqId = ?', [i.reqId])
@@ -180,6 +184,7 @@ export const accept = (id: number) => change(id, (c, s, now) => {
 /** The guest picks another free time. With confirmation by hand the host has to agree to it again. */
 export const guestMove = (id: number, at: number) => change(id, (c, s, now) => {
   live(c, now)
+  if (!Number.isSafeInteger(at)) no('time')
   if (!s.schedule.open) no('closed')
   if (one<{ n: number }>(`SELECT count(*) n FROM log WHERE callId = ? AND actor = 'guest' AND type = 'moved'`, [id])!.n >= 5) no('many')
   spare(c.box, now, 'moved')

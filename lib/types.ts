@@ -73,7 +73,7 @@ export type BookingInput = {
 /** errors a page can explain: the words are in locales/, errors.<code> */
 export type ErrorCode =
   | 'taken' | 'closed' | 'invalid' | 'name' | 'email' | 'phone' | 'handle' | 'channel' | 'comment' | 'consent' | 'time' | 'many' | 'notFound' | 'state' | 'early' | 'over'
-  | 'locked' | 'removed' | 'full' | 'video' | 'server' | 'auth' | 'login' | 'setup' | 'password' | 'file' | 'smtp' | 'past' | 'overlap' | 'offline'
+  | 'locked' | 'removed' | 'full' | 'video' | 'server' | 'auth' | 'login' | 'setup' | 'password' | 'easy' | 'file' | 'smtp' | 'past' | 'overlap' | 'offline'
 export type Result<T = undefined> = { ok: true; data: T } | { ok: false; error: ErrorCode; detail?: string }
 
 export const EARLY_MIN = 15       // guests are let into the room this long before the start

@@ -16,6 +16,15 @@ export function clientIp(h: Headers) {
 
 const g = globalThis as unknown as { __limits?: Map<string, number[]> }
 const hits: Map<string, number[]> = (g.__limits ??= new Map())
+let swept = 0
+/** Old entries go. Not at every request: with many addresses remembered, looking through them all is itself work a stranger could make us do. */
+function sweep(now: number) {
+  if (hits.size <= 5000 || now - swept < 10_000) return
+  swept = now
+  for (const [k, l] of hits) if (l[l.length - 1] < now - 864e5) hits.delete(k)
+  // a flood of addresses must not fill the memory, nor wipe what is known about guessed passwords
+  if (hits.size > 50000) for (const k of hits.keys()) if (!/^(login|setup|password):/.test(k) || hits.size > 200000) hits.delete(k)
+}
 /** true = within the limit (and counted). `peek` only looks. */
 export function allow(key: string, max: number, minutes: number, peek = false) {
   const now = Date.now(), since = now - minutes * 6e4
@@ -23,9 +32,7 @@ export function allow(key: string, max: number, minutes: number, peek = false) {
   if (list.length >= max) { hits.set(key, list); return false }
   if (!peek) list.push(now)
   if (list.length) hits.set(key, list); else hits.delete(key)
-  if (hits.size > 5000) for (const [k, l] of hits) if (l[l.length - 1] < now - 864e5) hits.delete(k)
-  // a flood of addresses must not fill the memory, nor wipe what is known about guessed passwords
-  if (hits.size > 50000) for (const k of hits.keys()) if (!/^(login|setup|password):/.test(k) || hits.size > 200000) hits.delete(k)
+  sweep(now)
   return true
 }
 export const forget = (key: string) => { hits.delete(key) }

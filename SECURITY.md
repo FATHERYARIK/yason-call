@@ -9,3 +9,5 @@ What the service relies on:
 - **Links as keys.** The link in a guest's letter lets its holder move or cancel that one booking. The link to a room lets its holder enter that room; the host can close the room and remove people.
 - **The shared sign-in, if it is on** ([docs/sso.md](docs/sso.md)). `SSO_SECRET` makes tickets that let their holder in as the owner. A ticket works once, for a minute, and only in the browser that asked for it. The other site's admin is then as good as this one.
 - **LiveKit's keys.** They are in `.env` and in `livekit.yaml`. Port 7880 must not be open to the outside, `auto_create` must stay off.
+
+What is checked at every change: the tests, CodeQL with its extended set of rules, known holes in packages (`npm audit`) and the signatures of packages. Dependabot tells about new holes in between.

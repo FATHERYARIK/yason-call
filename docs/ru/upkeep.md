@@ -101,6 +101,8 @@ sudo journalctl -f -u yason-call -u livekit    # без Docker
 
 `https://call.example.com/api/health` отвечает `{"ok":true}`, пока сервис работает: дайте этот адрес своей системе наблюдения.
 
+Входы тоже есть в журнале: `[login] in`, `[login] failed`, `[password] changed`, `[password] refused`, каждый с адресом, откуда пришёл запрос. Частые ошибки с одного адреса сервис останавливает сам.
+
 ## Удаление
 
 `docker compose down` останавливает сервис и оставляет данные. `docker compose down -v` удаляет и данные, навсегда.

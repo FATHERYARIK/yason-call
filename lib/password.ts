@@ -21,6 +21,24 @@ const inTurn = <T,>(fn: () => Promise<T>): Promise<T> => {
 }
 export const crowded = () => line.waiting >= 10
 
+const RUNS = ['01234567890', 'abcdefghijklmnopqrstuvwxyz', 'qwertyuiop', 'asdfghjkl', 'zxcvbnm', 'абвгдежзийклмнопрстуфхцчшщъыьэюя', 'йцукенгшщзхъ', 'фывапролджэ', 'ячсмитьбю'].flatMap((r) => [r, [...r].reverse().join('')])
+const WORDS = ['password', 'passw0rd', 'p@ssw0rd', 'p@ssword', 'welcome', 'letmein', 'iloveyou', 'admin', 'login', 'secret', 'dragon', 'monkey', 'football', 'пароль', 'привет', 'админ', 'любовь']
+/**
+ * What is guessed first: the login itself, common words, rows of the keyboard, one character over and over. Without
+ * them at least six characters must be left. No rules about capitals and digits: they make passwords worse, not better.
+ */
+export function easy(password: string, login: string) {
+  let rest = password.normalize('NFKC').toLowerCase()
+  if (new Set(rest).size < 5) return true
+  for (const w of [login.split('@')[0].toLowerCase(), ...WORDS]) if (w.length > 3) rest = rest.replaceAll(w, '')
+  for (let i = 0; i < rest.length; i++) for (const r of RUNS) {
+    let n = 0
+    while (n < rest.length - i && r.includes(rest.slice(i, i + n + 1))) n++
+    if (n > 3) { rest = rest.slice(0, i) + rest.slice(i + n); i = -1; break }
+  }
+  return rest.length < 6
+}
+
 export async function hashPassword(password: string) {
   const salt = randomBytes(16).toString('hex')
   return `scrypt$${salt}$${await inTurn(() => kdf(password.normalize('NFKC'), salt, COST))}`

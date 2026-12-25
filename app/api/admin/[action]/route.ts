@@ -1,5 +1,5 @@
 import { changePassword, currentUser, type User } from '@/lib/auth'
-import { callById, CallError, cancel, clash, confirm, create, free, mark, markSeen, offer, remove, saveNote } from '@/lib/calls'
+import { callById, CallError, cancel, clash, confirm, create, free, mark, markSeen, offer, saveNote } from '@/lib/calls'
 import { one, run } from '@/lib/db'
 import { body, done, fail } from '@/lib/http'
 import { seal } from '@/lib/keys'
@@ -10,7 +10,7 @@ import { kickMail, mailReady, sendLetter, smtpBind } from '@/lib/smtp'
 import { isDate, type Lang } from '@/lib/time'
 import type { Section, Settings } from '@/lib/types'
 import { mailDict } from '@/locales/mail'
-import { endForAll } from '@/lib/visits'
+import { endForAll, erase } from '@/lib/visits'
 
 /**
  * Everything the owner changes goes through this one door, so the check who is asking is made in one place.
@@ -38,7 +38,7 @@ const ACTIONS: Record<string, (b: Body, u: User) => unknown | Promise<unknown>> 
   end: async (b) => void await endForAll(callById(id(b))!),
   mark: (b) => void mark(id(b), b.status === 'done' ? 'done' : 'noshow'),
   note: (b) => void saveNote(id(b), str(b.text, 20_000)),
-  remove: (b) => void remove(id(b)),
+  remove: async (b) => void await erase(callById(id(b))!),
   seen: (b) => void markSeen(b.id === undefined ? undefined : id(b)),
   resend: (b) => {
     const m = one<{ id: number }>('SELECT id FROM mails WHERE id = ?', [Number(b.mail) || 0])

@@ -16,6 +16,8 @@ const config: NextConfig = {
   // the page's own headers (CSP and the rest) are set in proxy.ts: they depend on the settings
   headers: async () => [
     { source: '/:path*', headers: [{ key: 'X-Content-Type-Options', value: 'nosniff' }] },
+    // answers for programs: should one ever be opened as a page, nothing in it runs and no site can frame it
+    { source: '/api/:path*', headers: [{ key: 'Content-Security-Policy', value: "default-src 'none'; frame-ancestors 'none'" }, { key: 'Referrer-Policy', value: 'no-referrer' }] },
     { source: '/embed.js', headers: [{ key: 'Cache-Control', value: 'public, max-age=3600' }, { key: 'Cross-Origin-Resource-Policy', value: 'cross-origin' }] },
   ],
 }
