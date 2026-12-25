@@ -1,6 +1,6 @@
 # Changes
 
-## 1.1.0
+## 1.1.0, 25 December 2026
 
 - Your own icon of the tab and picture for links; without them both are made from the accent colour and the logo
 - Your own ways of contact in the form, for example Signal
@@ -14,6 +14,6 @@
 - A language is now added in one folder and a few lines
 - Documentation in `docs/`, in English and Russian
 
-## 1.0.0
+## 1.0.0, 24 December 2026
 
 The first version: booking page, schedule, letters with calendar invitations, moving and cancelling, video calls, widget, shared sign-in.

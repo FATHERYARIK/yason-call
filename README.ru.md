@@ -1,10 +1,21 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark-ru.png">
+  <img src="docs/images/banner-ru.png" alt="Yason Call: страница записи и видеозвонки на вашем сервере" width="100%">
+</picture>
+
 # Yason Call
 
-[English version](README.md)
+[![CI](https://github.com/FATHERYARIK/yason-call/actions/workflows/ci.yml/badge.svg)](https://github.com/FATHERYARIK/yason-call/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/FATHERYARIK/yason-call?color=4268ba)](https://github.com/FATHERYARIK/yason-call/releases)
+[![Лицензия](https://img.shields.io/badge/%D0%9B%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F-MIT-4268ba)](LICENSE)
+[![Node.js](https://img.shields.io/badge/Node.js-22.13%2B-4268ba)](https://nodejs.org)
+[![Docker](https://img.shields.io/badge/Docker-compose-4268ba)](docs/ru/install.md)
 
-Страница записи и видеозвонки на вашем собственном сервере. Человек выбирает свободное время, вам приходит письмо, а в назначенный час вы оба открываете ссылку и разговариваете в браузере. Гостю не нужны ни аккаунт, ни приложение, а разговор не проходит через чужие сервисы. Ваш логотип, ваши цвета, ваше расписание.
+**[Быстрый старт](#быстрый-старт) · [Документация](#документация) · [Изменения](CHANGELOG.md) · [English version](README.md)**
 
-![Страница записи](docs/images/booking-light-ru.png)
+Страница записи и видеозвонки на вашем собственном сервере. Человек выбирает свободное время, вам приходит письмо, а в назначенный час вы оба открываете ссылку и разговариваете в браузере. Гостю не нужны ни аккаунт, ни приложение, а разговор не проходит через чужие сервисы.
+
+<img src="docs/images/booking-ru.webp" alt="Гость записывается на звонок: день, время, тема, контакты, готово" width="800">
 
 ## Что умеет
 
@@ -36,9 +47,10 @@
 - Виджет для любого сайта: внутри страницы, в окне или обычным iframe
 - При желании один вход с админкой вашего сайта
 
-| Тёмная тема | Звонок | Админка |
-| --- | --- | --- |
-| ![Тёмная тема](docs/images/booking-dark-ru.png) | ![Звонок](docs/images/call.png) | ![Админка](docs/images/admin-ru.png) |
+<table>
+<tr><td width="50%"><img src="docs/images/booking-dark-ru.png" alt="Тёмная тема"><br><sub>Тёмная тема</sub></td><td width="50%"><img src="docs/images/call.png" alt="Звонок"><br><sub>Звонок</sub></td></tr>
+<tr><td width="50%"><img src="docs/images/admin-ru.png" alt="Админка"><br><sub>Админка</sub></td><td width="50%"><img src="docs/images/settings-ru.png" alt="Оформление под себя"><br><sub>Оформление под себя</sub></td></tr>
+</table>
 
 ## Быстрый старт
 

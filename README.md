@@ -1,10 +1,21 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.png">
+  <img src="docs/images/banner.png" alt="Yason Call: booking page and video calls on your own server" width="100%">
+</picture>
+
 # Yason Call
 
-[Русская версия](README.ru.md)
+[![CI](https://github.com/FATHERYARIK/yason-call/actions/workflows/ci.yml/badge.svg)](https://github.com/FATHERYARIK/yason-call/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/FATHERYARIK/yason-call?color=4268ba)](https://github.com/FATHERYARIK/yason-call/releases)
+[![License](https://img.shields.io/badge/License-MIT-4268ba)](LICENSE)
+[![Node.js](https://img.shields.io/badge/Node.js-22.13%2B-4268ba)](https://nodejs.org)
+[![Docker](https://img.shields.io/badge/Docker-compose-4268ba)](docs/install.md)
 
-A booking page and video calls on your own server. People pick a free time, you get a letter, and at the agreed hour both sides open a link and talk in the browser. No accounts for guests, nothing to install, no third-party service in the middle. Your logo, your colours, your schedule.
+**[Quick start](#quick-start) · [Documentation](#documentation) · [Changes](CHANGELOG.md) · [Русская версия](README.ru.md)**
 
-![Booking page](docs/images/booking-light.png)
+A booking page and video calls on your own server. People pick a free time, you get a letter, and at the agreed hour both sides open a link and talk in the browser. No accounts for guests, nothing to install, no third-party service in the middle.
+
+<img src="docs/images/booking.webp" alt="A guest books a call: the day, the time, the topic, contacts, done" width="800">
 
 ## What it does
 
@@ -36,9 +47,10 @@ A booking page and video calls on your own server. People pick a free time, you 
 - A widget for any website: in the page, in a window, or as a plain iframe
 - One sign-in with the admin of your own site, if you want it
 
-| Dark theme | Call | Admin |
-| --- | --- | --- |
-| ![Dark theme](docs/images/booking-dark.png) | ![Call](docs/images/call.png) | ![Admin](docs/images/admin.png) |
+<table>
+<tr><td width="50%"><img src="docs/images/booking-dark.png" alt="Dark theme"><br><sub>Dark theme</sub></td><td width="50%"><img src="docs/images/call.png" alt="Call"><br><sub>Call</sub></td></tr>
+<tr><td width="50%"><img src="docs/images/admin.png" alt="Admin"><br><sub>Admin</sub></td><td width="50%"><img src="docs/images/settings.png" alt="Your own look"><br><sub>Your own look</sub></td></tr>
+</table>
 
 ## Quick start
 
