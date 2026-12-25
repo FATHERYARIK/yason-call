@@ -1,5 +1,13 @@
 # Changes
 
+## 1.2.0, 25 December 2026
+
+The booking form is shorter: four steps instead of five.
+
+- Name, email and the way of contact are on one screen
+- Only the field the chosen way needs is shown: a number for WhatsApp, MAX and phone, nothing more for email
+- A number typed where a Telegram name is asked is kept as a phone number
+
 ## 1.1.1, 25 December 2026
 
 A security review by the OWASP Top 10. Nothing was found that lets a stranger in or shows somebody else's booking; what could be stronger, now is. Updating is recommended.

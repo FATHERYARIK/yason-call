@@ -13,6 +13,8 @@ export const channelName = (c: Channel, words: Record<KnownChannel, string>) => 
 /** ways that are a phone number, and ways where a person has a name of their own */
 export const byNumber = (c: Channel | '') => c === 'whatsapp' || c === 'max' || c === 'phone'
 export const byName = (c: Channel | '') => !!c && c !== 'email' && !byNumber(c)
+/** The number is asked for when the way goes by number, or always if the owner wants it. Never from those who chose email. */
+export const phoneNeeded = (need: Need, c: Channel | '') => byNumber(c) || (need === 'required' && c !== 'email')
 
 export type Settings = {
   brand: {

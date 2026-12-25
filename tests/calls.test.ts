@@ -316,7 +316,19 @@ test('ways to get in touch: the ready ones and the owner\'s own', () => {
   const w = go({ channel: 'whatsapp', phone: '+44 20 7946 0958' }), c = go({ channel: 'Signal', handle: 'anna.01' })
   assert.deepEqual([w.phone, c.phone, c.channel, c.handle], ['+442079460958', '', 'Signal', 'anna.01'])
   assert.ok(mails(c.id).find((m) => m.kind === 'hNew')!.body.includes('Signal, anna.01'))
-  putSection('form', { phone: 'optional' }); code('phone', () => go({ channel: 'Signal' }))
+  // a number typed where a name is asked is kept as a number
+  const n = go({ channel: 'telegram', handle: '8 900 123-45-67' }), q = go({ channel: 'Signal', handle: '+44 20 7946 0958' }), id = go({ channel: 'WeChat', handle: '79001234567' })
+  assert.deepEqual([n.phone, n.handle, q.phone, q.handle, id.phone, id.handle], ['+79001234567', '', '+442079460958', '', '', '79001234567'])
+  putSection('form', { phone: 'optional' }); code('handle', () => go({ channel: 'Signal' }))
+})
+
+test('those who chose email are not asked for a number', () => {
+  putSection('form', { phone: 'required', channel: 'required', channels: ['telegram', 'whatsapp', 'email'] })
+  const go = (o: Partial<BookingInput>) => calls.book(form({ email: `${crypto.randomUUID()}@example.com`, phone: '', handle: '', start: calls.free(getSettings(), 30)[0], ...o }))
+  const c = go({ channel: 'email' })
+  assert.deepEqual([c.phone, c.channel, c.handle], ['', 'email', ''])
+  assert.equal(go({ channel: 'email', phone: '+79001234567' }).phone, '') // what the form does not ask for is not kept
+  code('phone', () => go({ channel: 'telegram', handle: 'anna_p' })); code('phone', () => go({ channel: 'whatsapp' }))
 })
 
 test('settings keep their old value when a field is broken', () => {

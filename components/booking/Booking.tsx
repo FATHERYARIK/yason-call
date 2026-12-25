@@ -6,12 +6,12 @@ import { Icon, post, useLang, useT, WithMail } from '@/components/ui'
 import type { BookingView } from '@/lib/page'
 import { wholePhone } from '@/lib/phone'
 import { cap, dateIn, dateWords, dayWords, lengthWords, timeIn, tzWords } from '@/lib/time'
-import { byName, byNumber, channelName, LIMITS, type Channel, type ErrorCode, type SaveLinks } from '@/lib/types'
+import { byName, channelName, LIMITS, phoneNeeded, type Channel, type ErrorCode, type SaveLinks } from '@/lib/types'
 import { Smooth, useScene } from './motion'
 import { SaveCall } from './SaveCall'
 import { DayGrid, NoTimes, TimeGrid, useDays, useZone, ZoneButton, Zones } from './TimePicker'
 
-type Step = 'day' | 'time' | 'topic' | 'you' | 'reach'
+type Step = 'day' | 'time' | 'topic' | 'you'
 type Fields = { name: string; email: string; phone: string; channel: Channel | ''; handle: string; topics: string[]; comment: string; consent: boolean; website: string }
 type Errs = Partial<Record<keyof Fields, string>>
 /** which field an answer of the server is about */
@@ -32,8 +32,12 @@ export function Booking({ view, slots: first, duration: start, prefill, embed }:
   const [result, setResult] = useState<{ status: string; save: SaveLinks } | null>(null)
   const reqId = useRef(''), top = useRef<HTMLDivElement>(null), body = useRef<HTMLFormElement>(null), moved = useRef(false)
 
-  const askChannel = view.form.channel !== 'off' && view.form.channels.length > 1, askPhone = view.form.phone !== 'off' || byNumber(f.channel), askHandle = byName(f.channel)
-  const steps = useMemo<Step[]>(() => ['day', 'time', ...(view.form.comment !== 'off' ? ['topic' as const] : []), 'you', ...(askChannel || askPhone || askHandle ? ['reach' as const] : [])], [view.form.comment, askChannel, askPhone, askHandle])
+  const askChannel = view.form.channel !== 'off' && view.form.channels.length > 1
+  // only what the chosen way needs: a number, a name there, or nothing at all when it is the email already typed
+  const needPhone = phoneNeeded(view.form.phone, f.channel) && (!!f.channel || view.form.channel !== 'required')
+  const askPhone = needPhone || (view.form.phone === 'optional' && !f.channel && view.form.channel !== 'required'), askHandle = byName(f.channel)
+  const [other, setOther] = useState(false) // the account is on another number than the one typed
+  const steps = useMemo<Step[]>(() => ['day', 'time', ...(view.form.comment !== 'off' ? ['topic' as const] : []), 'you'], [view.form.comment])
   const [step, setStep] = useState<Step>('day'), n = steps.indexOf(step), last = steps[steps.length - 1]
   const { scene, cls, show } = useScene<Step | 'zone' | 'done'>('day', (s) => (s === 'zone' ? n + 0.5 : s === 'done' ? 9 : steps.indexOf(s)))
   /** set while an answer is being changed from a later question: the way leads straight back there */
@@ -77,7 +81,7 @@ export function Booking({ view, slots: first, duration: start, prefill, embed }:
 
   /** the question starts with a text field, not with buttons */
   const typing = useRef(false)
-  typing.current = scene === 'you' || (scene === 'topic' && !view.topics.length) || (scene === 'reach' && !askChannel)
+  typing.current = scene === 'you' || (scene === 'topic' && !view.topics.length)
   // a new question: the eye and the screen reader start at its top; with a mouse the cursor is already in the field
   useEffect(() => {
     if (!moved.current) return
@@ -93,19 +97,18 @@ export function Booking({ view, slots: first, duration: start, prefill, embed }:
 
   const set = <K extends keyof Fields>(k: K, v: Fields[K]) => { setF((x) => ({ ...x, [k]: v })); setErrs((e) => (e[k] || (k === 'topics' && e.comment) ? { ...e, [k]: undefined, ...(k === 'topics' ? { comment: undefined } : {}) } : e)) }
   const comment = [f.topics.join(', '), f.comment.trim()].filter(Boolean).join('\n')
-  const needPhone = view.form.phone === 'required' || byNumber(f.channel), noHandle = askHandle && !f.handle.trim()
   function check(s: Step): Errs {
     const e: Errs = {}
     if (s === 'topic' && view.form.comment === 'required' && comment.length < 3) e.comment = d.errors.comment
     if (s === 'you' && f.name.trim().length < 2) e.name = d.errors.name
     if (s === 'you' && !/^\S+@\S+\.\S{2,}$/.test(f.email.trim())) e.email = d.errors.email
-    if (s === 'reach' && askPhone && (needPhone || noHandle || f.phone.trim()) && !wholePhone(f.phone)) e.phone = f.phone ? t.phoneShort : d.errors.phone
-    if (s === 'reach' && !askPhone && noHandle) e.handle = d.errors.handle
-    if (s === 'reach' && view.form.channel === 'required' && !f.channel) e.channel = d.errors.channel
+    if (s === 'you' && view.form.channel === 'required' && !f.channel) e.channel = d.errors.channel
+    if (s === 'you' && askPhone && (needPhone || f.phone.trim()) && !wholePhone(f.phone)) e.phone = f.phone ? t.phoneShort : d.errors.phone
+    if (s === 'you' && askHandle && !askPhone && !f.handle.trim()) e.handle = d.errors.handle
     if (s === last && view.form.consent && !f.consent) e.consent = d.errors.consent
     return e
   }
-  const stepOf = (k: keyof Fields): Step => (k === 'comment' ? 'topic' : k === 'name' || k === 'email' ? 'you' : k === 'consent' ? last : 'reach')
+  const stepOf = (k: keyof Fields): Step => (k === 'comment' ? 'topic' : 'you')
   const showErrors = (e: Errs, s: Step) => {
     setErrs(e)
     if (s !== step) back(s)
@@ -132,7 +135,7 @@ export function Booking({ view, slots: first, duration: start, prefill, embed }:
     if (at === null) return back('day')
     setBusy(true); setProblem('')
     const { topics: _, ...rest } = f
-    const r = await post<{ key: string; status: string; save: SaveLinks }>('/api/book', { ...rest, comment, reqId: reqId.current, start: at, duration, tz, lang })
+    const r = await post<{ key: string; status: string; save: SaveLinks }>('/api/book', { ...rest, phone: askPhone ? f.phone : '', handle: askHandle ? f.handle : '', comment, reqId: reqId.current, start: at, duration, tz, lang })
     if (r.ok) {
       if (window.parent !== window) window.parent.postMessage({ type: 'yason-call:booked' }, '*')
       if (!embed) { location.replace(`/b/${r.data.key}`); return }
@@ -178,14 +181,17 @@ export function Booking({ view, slots: first, duration: start, prefill, embed }:
     <div className="field"><label htmlFor={`${id}-comment`} className={view.topics.length ? undefined : 'sr'}>{view.topics.length ? t.more : t.askTopic}{(view.topics.length > 0 || view.form.comment === 'optional') && opt('optional')}</label><textarea id={`${id}-comment`} className="input" rows={4} maxLength={LIMITS.comment - 400} placeholder={t.commentHint} value={f.comment} onChange={(e) => set('comment', e.target.value)} {...inv('comment')} />{err('comment')}</div>
   </> : scene === 'you' ? <>
     {ask(t.askYou)}
-    <div className="field"><label htmlFor={`${id}-name`}>{t.name}</label><input id={`${id}-name`} className="input" autoComplete="name" enterKeyHint="next" maxLength={LIMITS.name} value={f.name} onChange={(e) => set('name', e.target.value)} {...inv('name')} />{err('name')}</div>
-    <div className="field"><label htmlFor={`${id}-email`}>{t.email}</label><input id={`${id}-email`} className="input" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} enterKeyHint="next" maxLength={LIMITS.email} value={f.email} onChange={(e) => set('email', e.target.value)} {...inv('email')} />{err('email') ?? <p className="hint">{t.emailHint}</p>}</div>
-  </> : scene === 'reach' ? <>
-    {ask(t.askReach, t.askReachHint)}
-    {askChannel && <fieldset id={`${id}-channel`}><legend className="sr">{t.channel}</legend>
-      <div className="chips">{view.form.channels.map((c) => <label key={c} className="chip"><input type="radio" name={`${id}-ch`} value={c} checked={f.channel === c} onChange={() => set('channel', c)} {...inv('channel')} />{channelName(c, d.channel)}</label>)}</div>{err('channel')}</fieldset>}
-    {askPhone && <div className="field"><label htmlFor={`${id}-phone`}>{t.phone}{!needPhone && opt('optional')}</label><PhoneInput id={`${id}-phone`} className="input" value={f.phone} onChange={(v) => set('phone', v)} {...inv('phone')} />{err('phone') ?? <p className="hint">{f.channel === 'email' ? t.phoneSpare : t.phoneHint}</p>}</div>}
-    {askHandle && <div className="field qz-more"><label htmlFor={`${id}-handle`}>{f.channel === 'telegram' ? t.handle : t.handleIn(f.channel)}{askPhone && opt('optional')}</label><input id={`${id}-handle`} className="input" autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder={f.channel === 'telegram' ? '@name' : undefined} maxLength={LIMITS.handle} value={f.handle} onChange={(e) => set('handle', e.target.value)} {...inv('handle')} />{err('handle') ?? (askPhone && <p className="hint">{t.handleHint}</p>)}</div>}
+    <div className="qz-duo">
+      <div className="field"><label htmlFor={`${id}-name`}>{t.name}</label><input id={`${id}-name`} className="input" autoComplete="name" enterKeyHint="next" maxLength={LIMITS.name} value={f.name} onChange={(e) => set('name', e.target.value)} {...inv('name')} />{err('name')}</div>
+      <div className="field"><label htmlFor={`${id}-email`}>{t.email}</label><input id={`${id}-email`} className="input" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} enterKeyHint="next" maxLength={LIMITS.email} value={f.email} onChange={(e) => set('email', e.target.value)} {...inv('email')} />{err('email')}</div>
+    </div>
+    {askChannel && <fieldset><legend className="label">{t.channel}{view.form.channel === 'optional' && opt('optional')}</legend>
+      <div className="chips">{view.form.channels.map((c) => <label key={c} className="chip"><input type="radio" name={`${id}-ch`} value={c} checked={f.channel === c} onChange={() => { set('channel', c); setErrs((e) => ({ ...e, phone: undefined, handle: undefined })) }} {...inv('channel')} />{channelName(c, d.channel)}</label>)}</div>{err('channel')}</fieldset>}
+    {(askPhone || askHandle) && <div className="qz-duo qz-more">
+      {askPhone && <div className="field"><label htmlFor={`${id}-phone`}>{t.phone}{!needPhone && opt('optional')}</label><PhoneInput id={`${id}-phone`} className="input" value={f.phone} onChange={(v) => set('phone', v)} {...inv('phone')} />{err('phone')}
+        {askHandle && !other && !f.handle && <button type="button" className="qz-other" onClick={() => { setOther(true); requestAnimationFrame(() => document.getElementById(`${id}-handle`)?.focus()) }}>{t.otherNumber}</button>}</div>}
+      {askHandle && (!askPhone || other || f.handle) && <div className="field"><label htmlFor={`${id}-handle`}>{askPhone && f.channel === 'telegram' ? t.handle : t.handleIn(channelName(f.channel as Channel, d.channel))}</label><input id={`${id}-handle`} className="input" autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder={f.channel === 'telegram' ? '@name' : undefined} maxLength={LIMITS.handle} value={f.handle} onChange={(e) => set('handle', e.target.value)} {...inv('handle')} />{err('handle')}</div>}
+    </div>}
   </> : null
 
   const asking = scene !== 'done' && scene !== 'zone'

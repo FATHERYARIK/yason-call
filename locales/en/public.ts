@@ -22,10 +22,10 @@ const en = {
     timesFor: 'Free time', noneSoon: 'There is no free time in the coming days', noneText: 'Look in again later: new times appear here as soon as they open.',
     closedTitle: 'Booking is closed', closedText: 'New times will appear here as soon as they open.',
     zone: 'Time zone', zoneSearch: 'City or zone', zoneNone: 'Nothing found', now: 'now',
-    change: 'Change', name: 'Name', email: 'Email', emailHint: 'The confirmation and the link to the call go here', phone: 'Phone', phoneHint: 'With the country code, for example +44 20 7946 0958', phoneSpare: 'In case the email does not reach you', phoneShort: 'Please check the number: some digits are missing',
+    change: 'Change', name: 'Name', email: 'Email', phone: 'Phone', phoneShort: 'Please check the number: some digits are missing',
     step: (n: number, of: number) => `Step ${n} of ${of}`, askDay: 'Which day suits you?', askTime: 'What time works for you?', askTopic: 'What would you like to discuss?', askTopicHint: 'Pick one topic or several', more: 'More about it',
-    askYou: 'Who are you, and where do we send the link?', askReach: 'How can we reach you?', askReachHint: 'In case something has to be cleared up before the call', editTime: 'Change the time', night: 'Night', morning: 'Morning', noon: 'Afternoon', evening: 'Evening',
-    channel: 'How to reach you', handle: 'Telegram username', handleIn: (n: string) => `Your name or number in ${n}`, handleHint: 'If the account is on another number', comment: 'What would you like to discuss?', commentHint: 'Your project, the task, links',
+    askYou: 'Who gets the link to the call?', editTime: 'Change the time', night: 'Night', morning: 'Morning', noon: 'Afternoon', evening: 'Evening',
+    channel: 'How can we reach you before the call?', handle: 'Telegram username', handleIn: (n: string) => `Your name or number in ${n}`, otherNumber: 'My account is on another number', comment: 'What would you like to discuss?', commentHint: 'Your project, the task, links',
     consent: ['I agree to the processing of my ', 'personal data', ' for this call'], submit: 'Book the call', send: 'Book the call', submitting: 'Booking',
   },
   my: {

@@ -7,7 +7,7 @@ import { EMAIL_RE, getDays, getSettings } from './settings'
 import { freeSlots, type Busy } from './slots'
 import { kickMail } from './smtp'
 import { addDays, dateIn, validTz, type Lang } from './time'
-import { byName, byNumber, LANGS, LIMITS, type BookingInput, type CallRow, type ErrorCode, type LogRow, type Settings } from './types'
+import { byName, LANGS, LIMITS, phoneNeeded, type BookingInput, type CallRow, type ErrorCode, type LogRow, type Settings } from './types'
 
 /**
  * Everything that happens to a call. Each change is one transaction: the check, the change, the log and the letters
@@ -78,13 +78,15 @@ function checkGuest(s: Settings, i: BookingInput) {
   if (!nameOk(name)) no('name')
   if (!email) no('email')
   const channel = f.channel !== 'off' && f.channels.includes(i.channel) ? i.channel : ''
-  const phone = (f.phone === 'off' && !byNumber(channel)) || !line(i.phone, 40) ? '' : cleanPhone(i.phone) || no('phone')
-  if (f.phone === 'required' && !phone) no('phone')
   if (f.channel === 'required' && !channel) no('channel')
-  // a way that needs a number cannot be chosen without one, and any other way needs a number or a name there
+  const needPhone = phoneNeeded(f.phone, channel)
+  let phone = channel === 'email' || (f.phone === 'off' && !needPhone) || !line(i.phone, 40) ? '' : cleanPhone(i.phone) || no('phone')
+  if (needPhone && !phone) no('phone')
   let handle = byName(channel) ? line(i.handle, LIMITS.handle).slice(0, LIMITS.handle) : ''
   if (channel === 'telegram') handle = handle.replace(/^(?:https?:\/\/)?t\.me\//i, '@').replace(/^@?(?=[a-z]\w{3,31}$)/i, '@')
-  if ((byNumber(channel) || (byName(channel) && !handle)) && !phone) no(f.phone === 'off' && byName(channel) ? 'handle' : 'phone')
+  // "a name or a number there": a number goes where numbers are kept
+  if (!phone && (channel === 'telegram' ? /^\+?[\d\s()-]+$/ : /^\+[\d\s()-]+$/).test(handle) && cleanPhone(handle)) { phone = cleanPhone(handle); handle = '' }
+  if (byName(channel) && !handle && !phone) no('handle')
   if (f.comment === 'required' && comment.length < 3) no('comment')
   if (f.consent && i.consent !== true) no('consent')
   return { name, email, phone, channel, handle, comment: f.comment === 'off' ? '' : comment }

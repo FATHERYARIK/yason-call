@@ -31,7 +31,7 @@ Then the accent colour, the theme by default, the languages of the pages (the fi
 
 **Settings, Form**
 
-- Phone, way of contact and topic: required, optional or off. Name and email are always asked.
+- Phone, way of contact and topic: required, optional or off. Name and email are always asked. The guest sees only the field the chosen way needs: a number for WhatsApp, MAX and phone, nothing more for email.
 - Which ways of contact to offer. Besides the ready ones (Telegram, WhatsApp, MAX, phone, email) add up to six of your own: Signal, WeChat, Discord. For a way of your own the guest is asked for a name or a number there.
 - Consent to personal data processing: a tick box the guest has to set. It leads to your own policy if you give a link, otherwise to the page of the service, with your text or the built-in one. Check which rules apply to you: the built-in text describes what the service does and is not legal advice.
 - How many people fit in one room, from 2 to 20.
