@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { PhoneInput } from '@/components/PhoneInput'
 import { CopyButton, Dialog, Icon, Select, useLang, useT } from '@/components/ui'
 import { dateIn, lengthWords, type Lang } from '@/lib/time'
 import { LANGS, LIMITS } from '@/lib/types'
@@ -29,7 +30,7 @@ function Create({ tz, origin, duration, onClose }: { tz: string; origin: string;
       <div className="linkbox"><code>{origin}/r/{made.code}</code><CopyButton text={`${origin}/r/${made.code}`} /></div>
     </Dialog>
   )
-  const input = (k: 'title' | 'name' | 'email' | 'phone', label: string, hint: string, max: number, more: React.InputHTMLAttributes<HTMLInputElement> = {}) => <div className="field"><label htmlFor={`new-${k}`}>{label}{k !== 'name' && <small>{d.optional}</small>}</label><input id={`new-${k}`} className="input" autoComplete="off" maxLength={max} value={f[k]} onChange={(e) => set({ [k]: e.target.value })} {...more} />{hint && <p className="hint">{hint}</p>}</div>
+  const input = (k: 'title' | 'name' | 'email', label: string, hint: string, max: number, more: React.InputHTMLAttributes<HTMLInputElement> = {}) => <div className="field"><label htmlFor={`new-${k}`}>{label}{k !== 'name' && <small>{d.optional}</small>}</label><input id={`new-${k}`} className="input" autoComplete="off" maxLength={max} value={f[k]} onChange={(e) => set({ [k]: e.target.value })} {...more} />{hint && <p className="hint">{hint}</p>}</div>
   return (
     <Dialog wide={mode === 'later'} title={t.title} onClose={onClose} foot={<><button type="button" className="btn" onClick={onClose}>{a.cancel}</button><button type="button" className="btn btn--main" disabled={!!busy} data-busy={busy || undefined} onClick={go}>{overlap ? a.offer.anyway : mode === 'now' ? t.open : t.plan}</button></>}>
       <div className="seg" role="group" style={{ alignSelf: 'start' }}>{(['now', 'later'] as const).map((m) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => { setMode(m); setOverlap(false); setBad('') }}>{t[m]}</button>)}</div>
@@ -39,7 +40,7 @@ function Create({ tz, origin, duration, onClose }: { tz: string; origin: string;
           <div className="field"><span className="label">{t.length}</span><Select label={t.length} value={f.duration} options={[...new Set([15, 30, 45, 60, 90, 120, duration])].sort((x, y) => x - y).map((n) => ({ value: n, label: lengthWords(n, lang) }))} onChange={(n) => { set({ duration: n }); setOverlap(false) }} /></div>
           {input('name', t.name, '', LIMITS.name)}
           {input('email', t.email, t.emailHint, LIMITS.email, { type: 'email', inputMode: 'email' })}
-          {input('phone', t.phone, '', LIMITS.phone, { type: 'tel', inputMode: 'tel' })}
+          <div className="field"><label htmlFor="new-phone">{t.phone}<small>{d.optional}</small></label><PhoneInput id="new-phone" className="input" autoComplete="off" value={f.phone} onChange={(phone) => set({ phone })} /></div>
         </div>
         {f.email && <div className="field"><span className="label">{t.lang}</span><div className="chips">{LANGS.map((l) => <label key={l} className="chip"><input type="radio" name="new-lang" checked={f.lang === l} onChange={() => set({ lang: l })} />{publicDict[l].langName}</label>)}</div></div>}
         {input('title', t.topic, t.topicHint, LIMITS.title)}

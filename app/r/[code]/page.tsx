@@ -12,7 +12,7 @@ import { allow, clientIp } from '@/lib/limits'
 import { brandView, pageContext, pageMeta, wordsFor } from '@/lib/page'
 import { getSettings } from '@/lib/settings'
 import { EARLY_MIN } from '@/lib/types'
-import { doorState, reopened } from '@/lib/visits'
+import { doorState, inside, reopened } from '@/lib/visits'
 
 export async function generateMetadata(): Promise<Metadata> { return pageMeta(getSettings(), wordsFor((await pageContext()).lang).room.instant) }
 
@@ -23,7 +23,7 @@ export default async function Page({ params }: PageProps<'/r/[code]'>) {
   const { lang, theme } = await pageContext(), s = getSettings(), host = !!(await currentUser()), door = livekitReady() ? doorState(host ? reopened(c) : c) : 'video'
   const view: RoomView = {
     code: c.code, kind: c.kind, title: c.title || (host ? c.name : '') || '', host: hostName(s, lang), isHost: host, door: host && (door === 'early' || door === 'state') ? 'open' : door,
-    startsAt: c.startsAt, endsAt: c.endsAt, opensAt: c.startsAt - EARLY_MIN * 6e4, locked: !!c.locked, link: roomUrl(c), card: host ? `/admin/calls/${c.id}` : '', photo: s.brand.photo,
+    startsAt: c.startsAt, endsAt: c.endsAt, opensAt: c.startsAt - EARLY_MIN * 6e4, locked: !!c.locked, link: roomUrl(c), card: host ? `/admin/calls/${c.id}` : '', photo: s.brand.photo, people: inside(c.id),
   }
   return <RoomApp view={view} brand={brandView(s)} theme={theme} />
 }

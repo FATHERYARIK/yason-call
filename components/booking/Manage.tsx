@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, useTransition } from 'react'
+import { People } from '@/components/People'
 import { Dialog, Icon, post, toast, useLang, useNow, useT } from '@/components/ui'
 import type { MyCall } from '@/lib/guest'
 import { cap, dayWords, lengthWords, shortWords, timeIn, tzWords } from '@/lib/time'
@@ -74,7 +75,7 @@ export function Manage({ call: c, link, save }: { call: MyCall; link: string; sa
       {c.status === 'proposed' && c.live && <div className="acts"><button type="button" className="btn btn--main btn--big" disabled={!!busy} data-busy={busy === 'accept' || undefined} onClick={() => act('accept', { at: c.proposedAt }, t.accepted)}><Icon name="check" />{t.accept}</button><button type="button" className="btn btn--big" disabled={!!busy} onClick={openMove}>{t.move}</button></div>}
       {c.status === 'confirmed' && c.live && <>
         {open
-          ? <a className="btn btn--main btn--big" href={`/r/${c.code}`} onClick={() => { try { if (!localStorage.getItem('call-name')) localStorage.setItem('call-name', c.name) } catch { /* blocked storage */ } }}><Icon name="video" />{t.open}</a>
+          ? <><People code={c.code} now={c.people} /><a className="btn btn--main btn--big" href={`/r/${c.code}`} onClick={() => { try { if (!localStorage.getItem('call-name')) localStorage.setItem('call-name', c.name) } catch { /* blocked storage */ } }}><Icon name="video" />{t.open}</a></>
           : <p className="note"><Icon name="video" /><span><b>{t.openAt(w.short(c.opensAt))}</b><br />{t.openHint}</span></p>}
       </>}
       {c.live && (c.status === 'confirmed' || c.status === 'pending') && <SaveCall save={save} />}

@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { CopyButton, Dialog, Icon, useLang, useT } from '@/components/ui'
 import type { CardView } from '@/lib/admin'
+import { showPhone } from '@/lib/phone'
 import { cap, dayWords, lengthWords, shortWords, timeIn, tzWords } from '@/lib/time'
 import { channelName } from '@/lib/types'
 import { publicDict } from '@/locales/public'
@@ -42,7 +43,7 @@ export function Card({ card: c, tz }: { card: CardView; tz: string }) {
               {c.proposedAt && <div><dt>{a.calls.offered}</dt><dd>{w(c.proposedAt)}{c.proposedNote && <small>{c.proposedNote}</small>}</dd></div>}
               {c.title && c.name && <div><dt>{a.create.topic}</dt><dd>{c.title}</dd></div>}
               {c.email && <div><dt>{publicDict[lang].channel.email}</dt><dd><a href={`mailto:${c.email}`}>{c.email}</a></dd></div>}
-              {c.phone && <div><dt>{publicDict[lang].channel.phone}</dt><dd><a href={`tel:${c.phone}`}>{c.phone}</a></dd></div>}
+              {c.phone && <div><dt>{publicDict[lang].channel.phone}</dt><dd><a href={`tel:${c.phone}`}>{showPhone(c.phone)}</a></dd></div>}
               {c.channel && <div><dt>{a.settings.channel}</dt><dd>{link ? <a href={link} target="_blank" rel="noopener noreferrer">{channel}{c.handle && ` ${c.handle}`}</a> : <>{channel} {c.handle}</>}</dd></div>}
               {c.comment && <div><dt>{t.topic}</dt><dd className="plain">{c.comment}</dd></div>}
               {c.cancelReason && <div><dt>{d.my.reason}</dt><dd className="plain">{c.cancelReason}</dd></div>}

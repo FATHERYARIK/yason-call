@@ -24,7 +24,7 @@ A booking page and video calls on your own server. People pick a free time, you 
 
 **Calls**
 - Video, sound, screen sharing and chat in the browser, on a computer and on a phone
-- An easy way in: a name and one button; the camera can be turned on and looked at before entering
+- An easy way in: a name and one button; it is seen how many people are already there, and the camera can be checked before entering
 - The host can close the room, remove a person, end the call for everyone
 - An instant room by a link, without a booking
 - Calls end by themselves once everybody has left

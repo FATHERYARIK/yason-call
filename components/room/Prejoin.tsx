@@ -2,6 +2,7 @@
 
 import { createLocalAudioTrack, createLocalTracks, createLocalVideoTrack, LocalAudioTrack, LocalVideoTrack, MediaDeviceFailure, type Room } from 'livekit-client'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { People } from '@/components/People'
 import { Icon, useT } from '@/components/ui'
 import { LIMITS } from '@/lib/types'
 import { Face } from './bits'
@@ -68,7 +69,7 @@ export function Prejoin({ view, room, busy, problem, onJoin }: { view: RoomView;
     <form className="card my my--one join" onSubmit={enter} noValidate>
       <div className={`join-look${video ? ' is-on' : ''}`}><div>{video && <video ref={el} autoPlay muted playsInline />}</div></div>
       {!video && view.host && <Face name={view.host} photo={view.photo} />}
-      <div><h1>{view.title || view.host || t.instant}</h1>{view.title && view.host && !view.isHost && <p className="muted">{view.host}</p>}</div>
+      <div><h1>{view.title || view.host || t.instant}</h1>{view.title && view.host && !view.isHost && <p className="muted">{view.host}</p>}<People code={view.code} now={view.people} /></div>
       <div className="field"><label htmlFor="who">{t.yourName}</label><input ref={input} id="who" className="input" autoComplete="name" enterKeyHint="go" maxLength={LIMITS.name} value={name} aria-invalid={nameErr || undefined} aria-describedby={nameErr ? 'who-e' : undefined} onChange={(e) => { setName(e.target.value); setNameErr(false) }} />{nameErr && <p className="err" id="who-e">{d.errors.name}</p>}</div>
       <div className="join-media">
         <button type="button" className="tgl" aria-pressed={mic} onClick={() => { if (mic) hush(); setMic(!mic) }}><Icon name={mic ? 'mic' : 'micOff'} /><span>{t.mic}<small aria-hidden="true">{mic ? t.micIs : t.micIsOff}</small></span></button>

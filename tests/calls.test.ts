@@ -9,7 +9,7 @@ const calls = await import('../lib/calls')
 const { putSection, putDay, getSettings } = await import('../lib/settings')
 const { manageKey, readManageKey, newCode, guestIdentity, seal, unseal } = await import('../lib/keys')
 const { plan, finish } = await import('../lib/worker')
-const { onEvent, doorState, kick, endForAll, forgotten, reopened } = await import('../lib/visits')
+const { onEvent, doorState, kick, endForAll, forgotten, inside, reopened } = await import('../lib/visits')
 const { ics } = await import('../lib/ics')
 const { calendarEvent, saveLinks } = await import('../lib/letters')
 import type { BookingInput, CallRow, ErrorCode } from '../lib/types'
@@ -253,6 +253,16 @@ test('removed stays removed, ended stays ended', async () => {
   // the host only looked in before the guest came: the guest can still enter
   const d = calls.book(form({ email: 'd@example.com' })); ev(d, 'host', 'Q1', 'RM2'); await endForAll(get(d.id))
   assert.equal(doorState(get(d.id), d.startsAt), 'open')
+})
+
+test('how many are inside: people, not their tabs, and only those who are there', () => {
+  const c = calls.create({ title: 'Now', name: '', email: '', phone: '', start: null, duration: 30, lang: 'en', comment: '', tz: '' })
+  const ev = (event: string, person: string, identity: string) => onEvent({ event, createdAt: BigInt(Math.floor(Date.now() / 1000)), room: { sid: `R${c.id}`, name: c.code }, participant: { sid: person, identity, name: identity } } as never)
+  assert.equal(inside(c.id), 0)
+  ev('participant_joined', 'P1', 'host'); ev('participant_joined', 'P2', 'g-anna0000000'); ev('participant_joined', 'P3', 'g-anna0000000')
+  assert.equal(inside(c.id), 2)
+  ev('participant_left', 'P2', 'g-anna0000000'); assert.equal(inside(c.id), 2)
+  ev('participant_left', 'P3', 'g-anna0000000'); assert.equal(inside(c.id), 1)
 })
 
 test('one letter an hour that a guest is waiting', () => {

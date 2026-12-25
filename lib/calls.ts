@@ -2,6 +2,7 @@ import 'server-only'
 import { all, insert, one, run, tx, update, writes } from './db'
 import { newCode } from './keys'
 import { toGuest, toHost } from './letters'
+import { wholePhone } from './phone'
 import { EMAIL_RE, getDays, getSettings } from './settings'
 import { freeSlots, type Busy } from './slots'
 import { kickMail } from './smtp'
@@ -60,7 +61,7 @@ export function cleanPhone(v: unknown): string {
   let d = raw.replace(/\D/g, '')
   if (!raw.startsWith('+') && d.length === 11 && d[0] === '8') d = '7' + d.slice(1) // 8 900… is +7 900…
   if (!raw.startsWith('+') && d.startsWith('00')) d = d.slice(2)
-  return d.length >= 8 && d.length <= 15 && d[0] !== '0' ? `+${d}` : ''
+  return wholePhone(d)
 }
 export const cleanEmail = (v: unknown) => { const e = line(v, LIMITS.email).toLowerCase(); return e.length <= LIMITS.email && EMAIL_RE.test(e) ? e : '' }
 /** the mailbox letters really come to: anna+1@ and anna+2@ are one */

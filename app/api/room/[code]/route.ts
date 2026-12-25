@@ -5,7 +5,16 @@ import { body, done, fail } from '@/lib/http'
 import { CODE_RE } from '@/lib/keys'
 import { allow, clientIp } from '@/lib/limits'
 import { LIMITS } from '@/lib/types'
-import { endForAll, enter, kick } from '@/lib/visits'
+import { doorState, endForAll, enter, inside, kick } from '@/lib/visits'
+
+/** How many are inside, for those at the door. Only the number: who they are is seen in the call. */
+export async function GET(req: Request, { params }: { params: Promise<{ code: string }> }) {
+  const { code } = await params, ip = clientIp(req.headers)
+  if (!allow(`look:${ip}`, 400, 10)) return fail('many')
+  const c = CODE_RE.test(code) ? callByCode(code) : undefined
+  if (!c) return fail(allow(`room-miss:${ip}`, 20, 60) ? 'notFound' : 'many')
+  return done({ people: doorState(c) === 'open' || (await currentUser()) ? inside(c.id) : 0 })
+}
 
 /** Into the room, and what the host may do there. The host is whoever is signed in to the admin. */
 export async function POST(req: Request, { params }: { params: Promise<{ code: string }> }) {

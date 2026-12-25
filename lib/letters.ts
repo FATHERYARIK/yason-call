@@ -6,6 +6,7 @@ import { APP_URL } from './env'
 import { ics, type Ics } from './ics'
 import { manageKey } from './keys'
 import { linkOnWhite, onAccent } from './color'
+import { showPhone } from './phone'
 import { senderAddress } from './smtp'
 import { cap, dayWords, lengthWords, shortWords, timeIn, tzWords, type Lang } from './time'
 import { channelName, type CallRow, type SaveLinks, type Settings } from './types'
@@ -102,7 +103,7 @@ export function toHost(s: Settings, c: CallRow, kind: HostLetter, x: Extra) {
   const facts: [string, string][] = [
     ...(x.was ? [[d.was, shortWords(new Date(x.was), tz, lang)] as [string, string]] : []),
     [d.when, span(c.startsAt, c.endsAt, tz, lang)], [d.name, who],
-    ...([[d.email, c.email], [d.phone, c.phone], [d.reach, c.channel ? [channelName(c.channel, publicDict[lang].channel), c.handle].filter(Boolean).join(', ') : '']] as [string, string][]).filter(([, v]) => v),
+    ...([[d.email, c.email], [d.phone, showPhone(c.phone)], [d.reach, c.channel ? [channelName(c.channel, publicDict[lang].channel), c.handle].filter(Boolean).join(', ') : '']] as [string, string][]).filter(([, v]) => v),
   ]
   const soon = kind === 'hWaiting' || kind === 'hSoon'
   const page = layout(s, {

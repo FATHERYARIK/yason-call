@@ -10,7 +10,7 @@ import { inWords, shortWords, timeIn } from '@/lib/time'
 import type { ErrorCode, ThemeChoice } from '@/lib/types'
 import { Face } from './bits'
 
-export type RoomView = { code: string; kind: 'booking' | 'instant'; title: string; host: string; isHost: boolean; door: 'open' | ErrorCode; startsAt: number; endsAt: number; opensAt: number; locked: boolean; link: string; card: string; photo: string }
+export type RoomView = { code: string; kind: 'booking' | 'instant'; title: string; host: string; isHost: boolean; door: 'open' | ErrorCode; startsAt: number; endsAt: number; opensAt: number; locked: boolean; link: string; card: string; photo: string; people: number }
 // the video library is big and only needed by those who are let in
 const Call = dynamic(() => import('./Call'), { ssr: false, loading: () => <Waiting /> })
 function Waiting() { const t = useT(); return <div className="page"><div className="wait" role="status"><span className="spin" /><span className="sr">{t.loading}</span></div></div> }

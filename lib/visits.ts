@@ -123,5 +123,7 @@ export const forgotten = (now: number) => all<{ code: string }>(`SELECT c.code F
 export async function leaveEmpty(now: number) {
   if (livekitReady()) for (const code of forgotten(now)) await rooms().deleteRoom(code)
 }
+/** how many people are in this room now */
+export const inside = (callId: number) => one<{ n: number }>('SELECT count(DISTINCT p.identity) n FROM visits v JOIN people p ON p.visitId = v.id WHERE v.callId = ? AND v.endedAt IS NULL AND p.leftAt IS NULL', [callId])!.n
 /** rooms with people in them now */
 export const liveNow = () => all<{ callId: number; hosts: number; guests: number; since: number }>('SELECT v.callId, sum(p.host) hosts, sum(1 - p.host) guests, min(p.joinedAt) since FROM visits v JOIN people p ON p.visitId = v.id WHERE v.endedAt IS NULL AND p.leftAt IS NULL GROUP BY v.callId')

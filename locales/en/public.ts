@@ -22,7 +22,7 @@ const en = {
     timesFor: 'Free time', noneSoon: 'There is no free time in the coming days', noneText: 'Look in again later: new times appear here as soon as they open.',
     closedTitle: 'Booking is closed', closedText: 'New times will appear here as soon as they open.',
     zone: 'Time zone', zoneSearch: 'City or zone', zoneNone: 'Nothing found', now: 'now',
-    change: 'Change', name: 'Name', email: 'Email', emailHint: 'The confirmation and the link to the call go here', phone: 'Phone', phoneHint: 'With the country code, for example +44 20 7946 0958',
+    change: 'Change', name: 'Name', email: 'Email', emailHint: 'The confirmation and the link to the call go here', phone: 'Phone', phoneHint: 'With the country code, for example +44 20 7946 0958', phoneSpare: 'In case the email does not reach you', phoneShort: 'Please check the number: some digits are missing',
     step: (n: number, of: number) => `Step ${n} of ${of}`, askDay: 'Which day suits you?', askTime: 'What time works for you?', askTopic: 'What would you like to discuss?', askTopicHint: 'Pick one topic or several', more: 'More about it',
     askYou: 'Who are you, and where do we send the link?', askReach: 'How can we reach you?', askReachHint: 'In case something has to be cleared up before the call', editTime: 'Change the time', night: 'Night', morning: 'Morning', noon: 'Afternoon', evening: 'Evening',
     channel: 'How to reach you', handle: 'Telegram username', handleIn: (n: string) => `Your name or number in ${n}`, handleHint: 'If the account is on another number', comment: 'What would you like to discuss?', commentHint: 'Your project, the task, links',
@@ -38,6 +38,7 @@ const en = {
     moved: 'The call has been moved', accepted: 'The new time is agreed', saving: 'Saving',
   },
   room: {
+    inside: (n: number) => (n ? `${n} ${n === 1 ? 'person is' : 'people are'} already in the call` : 'Nobody is in the call yet'),
     notYet: 'This call is not agreed yet', notYetText: 'The room opens here as soon as the host confirms the time.', toCard: 'Open the call card', leaveTitle: 'Leave or end?', leaveText: 'If you leave, the others can go on without you.', tooLong: 'The message is too long', you2: 'You are here in another window',
     micIs: 'on', micIsOff: 'off', camIs: 'on', camIsOff: 'off', askMic: 'Allow the microphone in the browser window', unheard: 'Nobody can hear you', join: 'Join', joining: 'Joining', yourName: 'Your name', camera: 'Camera', mic: 'Microphone', speaker: 'Sound output', noCam: 'No camera found', noMic: 'No microphone found',
     denied: 'The browser has blocked the camera and the microphone', deniedText: 'Click the icon to the left of the address, allow the camera and the microphone, then reload the page. You can also join without them.',

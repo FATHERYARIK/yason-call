@@ -6,6 +6,8 @@
 - Your own ways of contact in the form, for example Signal
 - Your own text about personal data in each language
 - 12-hour clock and weeks that start on Sunday
+- The phone field puts numbers into groups while they are typed, offers the visitor's country code and says when digits are missing
+- Those about to join see how many people are already in the call
 - Calls end by themselves when everybody has left; an empty room can be ended from the list
 - A new password by a command on the server: `scripts/password.mjs`
 - Docker next to another web server: `deploy/behind-nginx.yml`

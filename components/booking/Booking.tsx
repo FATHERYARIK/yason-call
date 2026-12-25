@@ -1,8 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { PhoneInput } from '@/components/PhoneInput'
 import { Icon, post, useLang, useT, WithMail } from '@/components/ui'
 import type { BookingView } from '@/lib/page'
+import { wholePhone } from '@/lib/phone'
 import { cap, dateIn, dateWords, dayWords, lengthWords, timeIn, tzWords } from '@/lib/time'
 import { byName, byNumber, channelName, LIMITS, type Channel, type ErrorCode, type SaveLinks } from '@/lib/types'
 import { Smooth, useScene } from './motion'
@@ -93,11 +95,11 @@ export function Booking({ view, slots: first, duration: start, prefill, embed }:
   const comment = [f.topics.join(', '), f.comment.trim()].filter(Boolean).join('\n')
   const needPhone = view.form.phone === 'required' || byNumber(f.channel), noHandle = askHandle && !f.handle.trim()
   function check(s: Step): Errs {
-    const e: Errs = {}, digits = f.phone.replace(/\D/g, '').length
+    const e: Errs = {}
     if (s === 'topic' && view.form.comment === 'required' && comment.length < 3) e.comment = d.errors.comment
     if (s === 'you' && f.name.trim().length < 2) e.name = d.errors.name
     if (s === 'you' && !/^\S+@\S+\.\S{2,}$/.test(f.email.trim())) e.email = d.errors.email
-    if (s === 'reach' && askPhone && (needPhone || noHandle || f.phone.trim()) && (digits < 8 || digits > 15)) e.phone = d.errors.phone
+    if (s === 'reach' && askPhone && (needPhone || noHandle || f.phone.trim()) && !wholePhone(f.phone)) e.phone = f.phone ? t.phoneShort : d.errors.phone
     if (s === 'reach' && !askPhone && noHandle) e.handle = d.errors.handle
     if (s === 'reach' && view.form.channel === 'required' && !f.channel) e.channel = d.errors.channel
     if (s === last && view.form.consent && !f.consent) e.consent = d.errors.consent
@@ -182,7 +184,7 @@ export function Booking({ view, slots: first, duration: start, prefill, embed }:
     {ask(t.askReach, t.askReachHint)}
     {askChannel && <fieldset id={`${id}-channel`}><legend className="sr">{t.channel}</legend>
       <div className="chips">{view.form.channels.map((c) => <label key={c} className="chip"><input type="radio" name={`${id}-ch`} value={c} checked={f.channel === c} onChange={() => set('channel', c)} {...inv('channel')} />{channelName(c, d.channel)}</label>)}</div>{err('channel')}</fieldset>}
-    {askPhone && <div className="field"><label htmlFor={`${id}-phone`}>{t.phone}{!needPhone && opt('optional')}</label><input id={`${id}-phone`} className="input" type="tel" inputMode="tel" autoComplete="tel" maxLength={LIMITS.phone} value={f.phone} onChange={(e) => set('phone', e.target.value)} {...inv('phone')} />{err('phone') ?? <p className="hint">{t.phoneHint}</p>}</div>}
+    {askPhone && <div className="field"><label htmlFor={`${id}-phone`}>{t.phone}{!needPhone && opt('optional')}</label><PhoneInput id={`${id}-phone`} className="input" value={f.phone} onChange={(v) => set('phone', v)} {...inv('phone')} />{err('phone') ?? <p className="hint">{f.channel === 'email' ? t.phoneSpare : t.phoneHint}</p>}</div>}
     {askHandle && <div className="field qz-more"><label htmlFor={`${id}-handle`}>{f.channel === 'telegram' ? t.handle : t.handleIn(f.channel)}{askPhone && opt('optional')}</label><input id={`${id}-handle`} className="input" autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder={f.channel === 'telegram' ? '@name' : undefined} maxLength={LIMITS.handle} value={f.handle} onChange={(e) => set('handle', e.target.value)} {...inv('handle')} />{err('handle') ?? (askPhone && <p className="hint">{t.handleHint}</p>)}</div>}
   </> : null
 

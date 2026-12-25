@@ -35,7 +35,7 @@ npm run build
 | Folder | What is in it |
 | --- | --- |
 | `app/` | Pages and API routes. Thin: they check the request and call `lib/` |
-| `lib/` | Everything the server does. Start with `calls.ts` (bookings), `slots.ts` (free times), `visits.ts` (rooms), `worker.ts` (reminders and what happens by itself), `settings.ts` |
+| `lib/` | Everything the server does. Start with `calls.ts` (bookings), `slots.ts` (free times), `visits.ts` (rooms), `worker.ts` (reminders and what happens by itself), `settings.ts`. Phone formats of countries are in `phone.ts` |
 | `components/` | The interface: `booking/`, `room/`, `admin/`, common parts in `ui/` |
 | `styles/` | Plain CSS. Colours and sizes are variables in `base.css` |
 | `locales/` | Every word people see |
