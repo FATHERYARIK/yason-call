@@ -78,6 +78,8 @@ body:has(.rm) { background: #0d0e12; }
 .rm { position: fixed; inset: 0; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto; overflow: hidden; background: var(--tile); animation: in 0.3s both; }
 @keyframes in { from { opacity: 0; } }
 .rm-main { position: relative; min-width: 0; min-height: 0; margin: 12px 12px 0; }
+/* pictures are moved here: a pull past them must not mark the text. The chat can be copied as before */
+:is(.rm-main, .rm-bar, .rm-info, .pip) { user-select: none; -webkit-user-select: none; }
 .rm-in { position: absolute; inset: 0; }
 .rm-title { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
 .rm-title b { overflow: hidden; font-size: 16px; text-overflow: ellipsis; white-space: nowrap; }
@@ -87,6 +89,8 @@ body:has(.rm) { background: #0d0e12; }
 .rm-side { display: flex; justify-content: flex-end; gap: 2px; }
 .rm-side .ctl { min-width: 0; padding: 0 11px; color: var(--muted); }
 .rm-side .ctl.is-on { color: color-mix(in srgb, var(--accent-text) 60%, #fff); }
+/* a narrow window: the buttons on the right take what they need, the title gives way */
+@media (max-width: 1279px) { .rm-bar { grid-template-columns: minmax(0, 1fr) auto auto; } }
 .rm-round { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; height: 44px; padding: 0 12px; border: 0; border-radius: 99px; background: rgba(26, 27, 33, 0.82); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
 .rm-round svg { width: 21px; height: 21px; }
 
@@ -105,11 +109,41 @@ body:has(.rm) { background: #0d0e12; }
 
 .rm-grid { display: grid; place-content: center; height: 100%; }
 .rm-grid > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-.rm-grid .tile { flex: none; width: var(--w); height: var(--h); animation: rise 0.28s both; }
-.rm-share { display: grid; grid-template-columns: minmax(0, 1fr) 216px; gap: 12px; }
-.rm-strip { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; }
-.rm-strip::before, .rm-strip::after { content: ""; margin: auto; }
-.rm-strip .tile { flex: none; aspect-ratio: 16 / 10; border-radius: 16px; }
+.rm-grid :is(.mv, div > .tile) { flex: none; width: var(--w); height: var(--h); animation: rise 0.28s backwards; }
+/* somebody's screen; the people stand on the side they were taken to */
+.rm-share { --col: 216px; --row: 132px; display: grid; gap: 12px; }
+.rm-share.is-right { grid-template: "v s" minmax(0, 1fr) / minmax(0, 1fr) var(--col); } .rm-share.is-left { grid-template: "s v" minmax(0, 1fr) / var(--col) minmax(0, 1fr); }
+.rm-share.is-top { grid-template: "s" var(--row) "v" minmax(0, 1fr) / minmax(0, 1fr); } .rm-share.is-bottom { grid-template: "v" minmax(0, 1fr) "s" var(--row) / minmax(0, 1fr); }
+.rm-share > .fit { grid-area: v; }
+.rm-strip { grid-area: s; display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; }
+.rm-share:is(.is-top, .is-bottom) .rm-strip { flex-direction: row; }
+.rm-strip.is-long { overflow: auto; }
+.rm-strip::before, .rm-strip::after { content: ""; margin: auto; } .rm-strip::after { order: 99; }
+.rm-strip .mv { flex: none; aspect-ratio: 16 / 10; } .rm-share:is(.is-top, .is-bottom) .mv { height: 100%; }
+.rm-strip .tile { border-radius: 16px; }
+.rm-zone { position: absolute; border: 2px dashed var(--accent-text); border-radius: 18px; background: var(--accent-bg); pointer-events: none; animation: in 0.15s both; }
+.rm-zone.is-right { inset: 0 0 0 auto; width: var(--col); } .rm-zone.is-left { inset: 0 auto 0 0; width: var(--col); } .rm-zone.is-top { inset: 0 0 auto; height: var(--row); } .rm-zone.is-bottom { inset: auto 0 0; height: var(--row); }
+
+/* ── Pictures that can be moved ── */
+.mv { position: relative; min-width: 0; min-height: 0; border-radius: 20px; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.mv-in { position: absolute; inset: 0; }
+.mv .tile { width: 100%; height: 100%; pointer-events: none; }
+.mv.is-dragged { cursor: grabbing; } .mv.is-dragged .tile { opacity: 0.92; }
+.mv.is-target .tile::after { box-shadow: inset 0 0 0 3px #fff; }
+/* the little bar says: this can be taken */
+.grip { position: absolute; top: 7px; left: 50%; width: 34px; height: 5px; margin-left: -17px; border-radius: 99px; background: rgba(255, 255, 255, 0.88); outline: 1px solid rgba(13, 14, 18, 0.35); pointer-events: none; }
+.mv .grip { opacity: 0; transition: opacity 0.15s; } .mv:is(:focus-visible, .is-dragged) .grip { opacity: 1; }
+@media (hover: hover) { .mv:hover .grip { opacity: 1; } }
+
+/* ── The mini window: the call over other programs ── */
+.pip { position: fixed; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 8px; padding: 8px; background: var(--tile); }
+.pip-main { position: relative; min-width: 0; min-height: 0; }
+.pip-main .tile { border-radius: 16px; } .pip-main .tile-name { left: 6px; bottom: 6px; max-width: calc(100% - 12px); min-height: 22px; padding: 2px 9px; font-size: 12px; }
+.pip-main .rm-note { position: absolute; top: 8px; left: 50%; width: max-content; max-width: calc(100% - 16px); min-height: 36px; padding: 4px 16px; font-size: 14px; transform: translateX(-50%); animation: none; }
+.pip-bar { display: flex; justify-content: center; gap: 6px; }
+.pip-bar .ctl { flex: 0 1 104px; min-width: 0; height: 54px; border-radius: 18px; }
+@media (max-height: 260px) { .pip-bar .ctl { height: 44px; } .pip-bar .ctl-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (max-width: 260px) { .pip-bar .ctl { font-size: 11px; letter-spacing: -0.03em; } }
 
 .rm-wait { display: grid; align-content: end; justify-items: center; padding: 16px; pointer-events: none; }
 .rm-card { display: flex; align-items: center; gap: 18px; max-width: 640px; padding: 18px 22px; border: 1px solid var(--line); border-radius: 24px; background: var(--card); pointer-events: auto; animation: rise 0.35s 0.15s both; }
@@ -187,9 +221,7 @@ body:has(.is-small) .toasts { top: calc(72px + env(safe-area-inset-top)); }
   .is-small .fit--face > .tile:not(.is-tall) { width: 100cqw; height: min(100cqh, 168cqw); border-radius: 24px; }
   .is-small .fit--face > .tile:not(.is-tall) .tile-name { left: 12px; bottom: 12px; }
   .is-small .fit--face:has(> .is-tall) { padding: 0; }
-  .is-small .rm-share { grid-template: minmax(0, 1fr) 132px / minmax(0, 1fr); }
-  .is-small .rm-strip { flex-direction: row; overflow: auto hidden; }
-  .is-small .rm-strip .tile { flex: 1 0 96px; max-width: 132px; height: 100%; aspect-ratio: auto; }
+  .is-small .rm-strip .mv { flex: 1 0 96px; max-width: 132px; aspect-ratio: auto; }
 }
 @media (orientation: landscape) and (max-height: 480px) {
   .rm.is-small { --low: 8px; }
@@ -200,7 +232,7 @@ body:has(.is-small) .toasts { top: calc(72px + env(safe-area-inset-top)); }
   .is-small .dock { flex-direction: column; width: 68px; }
   .is-small .dock .ctl { flex: 0 1 60px; width: 54px; }
   .is-small .ctl-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .is-small .rm-share { grid-template-columns: minmax(0, 1fr) 132px; }
+  .is-small .rm-share { --col: 132px; }
   .is-small .rm-float { top: calc(8px + env(safe-area-inset-top)); }
 }
 @media (max-width: 640px) {

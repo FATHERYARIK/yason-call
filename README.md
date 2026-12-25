@@ -20,7 +20,7 @@ A booking page and video calls on your own server. People pick a free time, you 
 ## What it does
 
 **Booking**
-- One question on the screen: the day, the time, the topic, who you are, how to reach you
+- Four short steps: the day, the time, the topic, who you are and how to reach you
 - Your weekly hours with several windows a day, days off and dates with their own hours
 - Length of the call, breaks around it, minimum notice, how far ahead booking is open, calls per day
 - Guests see the times in their own time zone; clock changes are handled
@@ -35,6 +35,9 @@ A booking page and video calls on your own server. People pick a free time, you 
 
 **Calls**
 - Video, sound, screen sharing and chat in the browser, on a computer and on a phone
+- Pictures can be moved: the small video goes anywhere, people trade places, next to a shared screen they stand on the side you like
+- Picture in picture: the call stays over other windows, with the buttons, while you work in another program
+- A bell when somebody joins, heard from another tab too
 - An easy way in: a name and one button; it is seen how many people are already there, and the camera can be checked before entering
 - The host can close the room, remove a person, end the call for everyone
 - An instant room by a link, without a booking

@@ -8,6 +8,7 @@ import { Icon, post, useLang, useT } from '@/components/ui'
 import type { BrandView } from '@/lib/page'
 import { lengthWords } from '@/lib/time'
 import type { ErrorCode, ThemeChoice } from '@/lib/types'
+import { endSound, wakeSound } from './bits'
 import { Prejoin } from './Prejoin'
 import type { RoomView } from './RoomApp'
 import { Stage } from './Stage'
@@ -44,11 +45,12 @@ export default function Call({ view, brand, theme }: { view: RoomView; brand: Br
       setStep('over')
     }
     room.on(RoomEvent.Disconnected, gone)
-    return () => { room.off(RoomEvent.Disconnected, gone); void room.disconnect() }
+    return () => { room.off(RoomEvent.Disconnected, gone); void room.disconnect(); endSound() }
   }, [room])
 
   async function join(name: string, media: Media) {
     setBusy(true); setProblem('')
+    wakeSound()
     void room.startAudio().catch(() => null) // inside the click: later the browser would not let the sound play
     const r = await post<{ token: string; url: string }>(`/api/room/${view.code}`, { action: 'enter', name, device: (device.current ||= deviceId()) })
     if (!r.ok) { setBusy(false); setProblem(d.errors[r.error as ErrorCode]); return }

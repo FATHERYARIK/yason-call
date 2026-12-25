@@ -1,5 +1,16 @@
 # Changes
 
+## 1.3.0, 25 December 2026
+
+What people asked for after their first calls.
+
+- The small video can be put anywhere, not only in the corners; a quick throw still sends it to the edge
+- With three and more people a picture dropped on another one trades places with it
+- Next to a shared screen the people can be taken to any side of the window
+- All of this works with a finger and from a keyboard (arrows)
+- Picture in picture: Chrome and Edge on a computer keep the call over other windows, with the microphone, the camera and the way out; other browsers that can, take out the video of the other person or the shared screen
+- The bell of a new person is louder, goes to the speakers chosen for the call and is no longer lost in Safari
+
 ## 1.2.0, 25 December 2026
 
 The booking form is shorter: four steps instead of five.

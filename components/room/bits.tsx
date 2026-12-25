@@ -26,15 +26,16 @@ export function useMedia(query: string) {
   return on
 }
 
-/** the size of an element, always up to date */
+/** The size of an element, always up to date. Watched by the window the element is in: the mini window goes on when the tab is hidden, the tab does not. */
 export function useSize(ref: RefObject<HTMLElement | null>) {
   const [size, set] = useState({ w: 0, h: 0 })
   useLayoutEffect(() => {
-    const el = ref.current!, see = () => set((s) => (s.w === el.offsetWidth && s.h === el.offsetHeight ? s : { w: el.offsetWidth, h: el.offsetHeight }))
+    const el = ref.current!, w = el.ownerDocument.defaultView as (Window & typeof globalThis) | null, see = () => set((s) => (s.w === el.offsetWidth && s.h === el.offsetHeight ? s : { w: el.offsetWidth, h: el.offsetHeight }))
+    if (!w) return
     let frame = 0
-    const o = new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(see) })
+    const o = new w.ResizeObserver(() => { w.cancelAnimationFrame(frame); frame = w.requestAnimationFrame(see) })
     see(); o.observe(el)
-    return () => { o.disconnect(); cancelAnimationFrame(frame) }
+    return () => { o.disconnect(); w.cancelAnimationFrame(frame) }
   }, [ref])
   return size
 }
@@ -42,7 +43,7 @@ export function useSize(ref: RefObject<HTMLElement | null>) {
 const mac = () => /Mac|iPhone|iPad/.test(navigator.platform)
 export const keyWords = (letter: string) => (mac() ? `⌘${letter}` : `Ctrl + ${letter}`)
 /** Ctrl or ⌘ with a letter. By the place of the key, so any keyboard layout will do; single letters are left to screen readers and voice input. */
-export function useKeys(keys: Record<string, () => void>) {
+export function useKeys(keys: Record<string, () => void>, more: Window | null = null) {
   const now = useRef(keys)
   useEffect(() => { now.current = keys })
   useEffect(() => {
@@ -52,9 +53,9 @@ export function useKeys(keys: Record<string, () => void>) {
       e.preventDefault()
       if (!e.repeat) go()
     }
-    window.addEventListener('keydown', on)
-    return () => window.removeEventListener('keydown', on)
-  }, [])
+    for (const w of [window, more]) w?.addEventListener('keydown', on)
+    return () => { for (const w of [window, more]) w?.removeEventListener('keydown', on) }
+  }, [more])
 }
 
 /** an iPhone lays its keyboard over the page: what is fixed to the window is made as tall as the part still seen */
@@ -81,12 +82,30 @@ export function useAwake() {
     return () => { on = false; document.removeEventListener('visibilitychange', hold); void lock?.release().catch(() => null) }
   }, [])
 }
-/** two soft notes when somebody comes in: the host may be looking at another tab */
-export function chime() {
+
+let audio: AudioContext | null = null, rang = 0
+/** Called inside a click: a sound that starts later by itself would be kept silent, above all in Safari. */
+export function wakeSound() {
+  try { if (!audio || audio.state === 'closed') audio = new AudioContext(); if (audio.state !== 'running') void audio.resume().catch(() => null) } catch { /* no sound then */ }
+}
+export function endSound() { void audio?.close().catch(() => null); audio = null }
+/** Two bell notes when somebody comes in: heard over a talk and from another tab, played where the call is played. Several people at once ring once. */
+export async function chime(sink = '') {
+  if (Date.now() - rang < 1200) return
+  rang = Date.now()
+  wakeSound()
+  const a = audio as (AudioContext & { sinkId?: unknown; setSinkId?: (id: string) => Promise<void> }) | null, to = sink === 'default' ? '' : sink
+  if (!a) return
   try {
-    const a = new AudioContext(), out = a.createGain()
-    out.connect(a.destination); out.gain.setValueAtTime(0.06, a.currentTime); out.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + 0.5)
-    for (const [f, at] of [[587, 0], [784, 0.12]]) { const o = a.createOscillator(); o.frequency.value = f; o.connect(out); o.start(a.currentTime + at); o.stop(a.currentTime + 0.5) }
-    setTimeout(() => void a.close(), 800)
+    if (a.setSinkId && a.sinkId !== to) await a.setSinkId(to).catch(() => null)
+    if (a.state !== 'running') await Promise.race([a.resume(), new Promise((r) => setTimeout(r, 400))])
+    if (a.state !== 'running') return // a late ring would only puzzle
+    const now = a.currentTime + 0.02
+    for (const [f, at] of [[659.3, 0], [987.8, 0.16]]) for (const [n, loud] of [[1, 0.26], [2, 0.05]]) { // the second tone is what makes it a bell and not a beep
+      const o = a.createOscillator(), g = a.createGain(), t = now + at
+      o.frequency.value = f * n
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(loud, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.8)
+      o.connect(g).connect(a.destination); o.start(t); o.stop(t + 0.85)
+    }
   } catch { /* no sound then */ }
 }
