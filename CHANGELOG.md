@@ -1,5 +1,11 @@
 # Changes
 
+## 1.4.1, 26 December 2026
+
+- The admin has a language of its own: switching it no longer changes the booking page and the calls
+- `ADMIN_LANG` sets the language the admin opens in
+- Letters for a call made in the admin are in the main language of the pages unless another one is picked
+
 ## 1.4.0, 25 December 2026
 
 "I cannot hear you": help that anybody can follow.

@@ -2,6 +2,7 @@ import 'server-only'
 import { randomBytes } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
+import { LANGS } from '@/locales/langs'
 
 /** Everything the service is told from outside. The rest is set up in the admin and lives in the database. */
 export const PROD = process.env.NODE_ENV === 'production'
@@ -11,6 +12,10 @@ export const HTTPS = APP_URL.startsWith('https://')
 // the built app runs from its own folder, which every build replaces: a relative path would lose the bookings
 if (PROD && process.env.NEXT_PHASE !== 'phase-production-build' && !path.isAbsolute(process.env.DATA_DIR || '')) throw new Error('DATA_DIR must be an absolute path')
 export const DATA_DIR = path.resolve(/*turbopackIgnore: true*/ process.env.DATA_DIR || './data')
+
+/** The language the owner's pages open in; empty: the main language of the pages. The switch in the admin still changes it. */
+export const ADMIN_LANG = process.env.ADMIN_LANG || ''
+if (ADMIN_LANG && process.env.NEXT_PHASE !== 'phase-production-build' && !LANGS.some((l) => l === ADMIN_LANG)) throw new Error(`ADMIN_LANG must be one of: ${LANGS.join(', ')}`)
 
 /** LIVEKIT_URL is for this server (may be local); LIVEKIT_PUBLIC_URL is what a browser connects to */
 export const LIVEKIT = {

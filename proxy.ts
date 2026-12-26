@@ -1,24 +1,15 @@
 import { randomBytes } from 'node:crypto'
 import { NextResponse, type NextRequest } from 'next/server'
-import { HTTPS, LIVEKIT, PROD } from '@/lib/env'
+import { ADMIN_LANG, HTTPS, LIVEKIT, PROD } from '@/lib/env'
+import { pickLang } from '@/lib/lang'
 import { getSettings } from '@/lib/settings'
-import type { Lang } from '@/lib/time'
-import { LANGS, type Settings, type ThemeChoice } from '@/lib/types'
+import type { ThemeChoice } from '@/lib/types'
 
 /**
  * Before every page: which language and theme it is for (the page reads them from x-lang and x-theme), and the
  * headers that keep it safe. Scripts run only with this request's nonce; only /embed may be shown inside another site.
  */
 const THEMES: ThemeChoice[] = ['auto', 'light', 'dark']
-
-function pickLang(req: NextRequest, s: Settings): Lang {
-  const own = /^\/(admin|login|setup)(\/|$)/.test(req.nextUrl.pathname) // the owner's pages come in every language
-  const from = own ? LANGS : s.brand.langs
-  for (const v of [req.nextUrl.searchParams.get('lang'), req.cookies.get('lang')?.value]) if (from.includes(v as Lang)) return v as Lang
-  if (own && req.nextUrl.pathname !== '/setup') return s.brand.langs[0]
-  for (const part of (req.headers.get('accept-language') ?? '').split(',').slice(0, 12)) { const l = part.trim().slice(0, 2).toLowerCase(); if (from.includes(l as Lang)) return l as Lang }
-  return s.brand.langs[0]
-}
 
 export function proxy(req: NextRequest) {
   const s = getSettings(), path = req.nextUrl.pathname, embed = path === '/embed'
@@ -36,7 +27,8 @@ export function proxy(req: NextRequest) {
   ].join('; ')
 
   const h = new Headers(req.headers)
-  h.set('x-lang', pickLang(req, s)); h.set('x-theme', theme); h.set('x-nonce', nonce); h.set('x-path', path); h.set('Content-Security-Policy', csp)
+  const lang = pickLang({ path, asked: req.nextUrl.searchParams.get('lang'), cookie: (n) => req.cookies.get(n)?.value, accept: req.headers.get('accept-language'), langs: s.brand.langs, adminLang: ADMIN_LANG })
+  h.set('x-lang', lang); h.set('x-theme', theme); h.set('x-nonce', nonce); h.set('x-path', path); h.set('Content-Security-Policy', csp)
   const res = NextResponse.next({ request: { headers: h } })
   res.headers.set('Content-Security-Policy', csp)
   // a booking's address is a key to it: it must not leak to a site the visitor goes to next

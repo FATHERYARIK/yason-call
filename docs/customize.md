@@ -23,6 +23,8 @@ Files are SVG, PNG, WebP or JPEG up to 6 MB. They are made smaller by the servic
 
 Then the accent colour, the theme by default, the languages of the pages (the first one is the main one), the clock (15:30 or 3:30 pm) and the first day of the week. The text on buttons turns black or white by itself, so it is readable on any accent colour.
 
+The admin has a language of its own: the switch in its menu does not change the pages for guests, and `ADMIN_LANG` sets the one it opens in.
+
 ## Texts
 
 **Settings, Texts**, separately for each language: your name and who you are, the heading, a few words for guests, topics to pick from (up to eight), and your own text about personal data.

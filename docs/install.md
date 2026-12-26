@@ -154,6 +154,7 @@ In two setups every visitor looks like one and shares the limits on attempts, si
 | `LIVEKIT_PUBLIC_URL` | How a browser reaches LiveKit. Empty: the same domain |
 | `HOSTNAME`, `PORT` | Where the service listens |
 | `DATA_DIR` | Bookings, settings and pictures |
+| `ADMIN_LANG` | The language the admin opens in, `en` or `ru`. Empty: the main language of the pages |
 | `APP_SECRET` | Signs guests' links, at least 32 characters. Empty: made once and kept in the data folder |
 | `SMTP_URL`, `MAIL_FROM` | Mail, if you do not want to set it up in the admin: see [Mail](mail.md) |
 | `SSO_URL`, `SSO_SECRET`, `SSO_NAME` | See [One sign-in for two sites](sso.md) |

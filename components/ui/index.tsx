@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { publicDict } from '@/locales/public'
 import { setFormats, type Formats, type Lang } from '@/lib/time'
+import { langCookie } from '@/lib/lang'
 import type { ThemeChoice } from '@/lib/types'
 import { Icon } from './icons'
 export { Icon }
@@ -22,7 +23,7 @@ const remember = (k: string, v: string) => { document.cookie = `${k}=${v}; path=
 export function LangSwitch({ langs }: { langs: Lang[] }) {
   const lang = useLang()
   if (langs.length < 2) return null
-  const go = (l: Lang) => { remember('lang', l); const u = new URL(location.href); u.searchParams.delete('lang'); location.replace(u) }
+  const go = (l: Lang) => { remember(langCookie(location.pathname), l); const u = new URL(location.href); u.searchParams.delete('lang'); location.replace(u) }
   // four and more do not fit next to a logo on a phone
   if (langs.length > 3) return <Select label={publicDict[lang].language} value={lang} options={langs.map((l) => ({ value: l, label: publicDict[l].langName }))} onChange={go} />
   return (

@@ -24,7 +24,7 @@ export default async function Page() {
   return (
     <>
       <Refresh />
-      <header className="adm-head"><div><h1>{a.nav.calls}</h1><p className="muted">{tzWords(tz, lang)}</p></div><CreateButton tz={tz} origin={APP_URL} duration={s.schedule.durations[0]} /></header>
+      <header className="adm-head"><div><h1>{a.nav.calls}</h1><p className="muted">{tzWords(tz, lang)}</p></div><CreateButton tz={tz} origin={APP_URL} duration={s.schedule.durations[0]} guestLang={s.brand.langs[0]} /></header>
       {fresh ? (
         <section className="card start"><h2>{a.start.title}</h2><p className="muted">{a.start.text}</p>
           <ol>{steps.map(([ok, label, href]) => <li key={label} className={ok ? 'is-ok' : ''}><span className="start-mark">{ok && <Icon name="check" />}</span><span>{label}{!ok && !href && <small>{a.start.videoText}</small>}</span>{!ok && href && <Link className="btn btn--small" href={href}>{a.start.do}</Link>}</li>)}

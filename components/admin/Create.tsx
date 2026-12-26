@@ -9,14 +9,14 @@ import { publicDict } from '@/locales/public'
 import { useA, useAct } from './kit'
 import { AnyTime, momentOf } from './Offer'
 
-export function CreateButton({ tz, origin, duration }: { tz: string; origin: string; duration: number }) {
+export function CreateButton({ guestLang, ...rest }: { tz: string; origin: string; duration: number; guestLang: Lang }) {
   const [open, setOpen] = useState(false), a = useA()
-  return <><button type="button" className="btn btn--main" onClick={() => setOpen(true)}><Icon name="plus" />{a.calls.create}</button>{open && <Create tz={tz} origin={origin} duration={duration} onClose={() => setOpen(false)} />}</>
+  return <><button type="button" className="btn btn--main" onClick={() => setOpen(true)}><Icon name="plus" />{a.calls.create}</button>{open && <Create {...rest} guestLang={guestLang} onClose={() => setOpen(false)} />}</>
 }
 
-function Create({ tz, origin, duration, onClose }: { tz: string; origin: string; duration: number; onClose: () => void }) {
+function Create({ tz, origin, duration, guestLang, onClose }: { tz: string; origin: string; duration: number; guestLang: Lang; onClose: () => void }) {
   const a = useA(), t = a.create, d = useT(), lang = useLang(), { act, busy } = useAct()
-  const [mode, setMode] = useState<'now' | 'later'>('now'), [f, setF] = useState({ title: '', name: '', email: '', phone: '', comment: '', duration, lang: lang as Lang }), [own, setOwn] = useState({ date: dateIn(new Date(Date.now() + 864e5), tz), time: '12:00' })
+  const [mode, setMode] = useState<'now' | 'later'>('now'), [f, setF] = useState({ title: '', name: '', email: '', phone: '', comment: '', duration, lang: guestLang }), [own, setOwn] = useState({ date: dateIn(new Date(Date.now() + 864e5), tz), time: '12:00' })
   const [bad, setBad] = useState(''), [overlap, setOverlap] = useState(false), [made, setMade] = useState<{ id: number; code: string } | null>(null)
   const set = (p: Partial<typeof f>) => { setF((x) => ({ ...x, ...p })); setBad('') }
   const go = async () => {
